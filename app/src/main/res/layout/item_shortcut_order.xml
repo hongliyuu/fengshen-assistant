@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 已添加页签的排序行：右侧手柄按住拖动排序 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    style="@style/Widget.Fengshen.OrderRow">
+
+    <FrameLayout
+        android:layout_width="@dimen/shortcut_icon_container"
+        android:layout_height="@dimen/shortcut_icon_container"
+        android:background="@drawable/bg_menu_icon_circle">
+
+        <ImageView
+            android:id="@+id/itemIcon"
+            android:layout_width="@dimen/shortcut_icon"
+            android:layout_height="@dimen/shortcut_icon"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/itemLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        style="@style/TextAppearance.Fengshen.CardTitle" />
+
+    <ImageView
+        android:id="@+id/dragHandle"
+        android:layout_width="@dimen/order_handle_size"
+        android:layout_height="@dimen/order_handle_size"
+        android:layout_marginStart="12dp"
+        android:contentDescription="@string/shortcut_drag_handle"
+        android:padding="12dp"
+        android:src="@drawable/ic_drag_handle"
+        android:tint="@color/text_secondary" />
+</LinearLayout>

@@ -1,6 +1,8 @@
 package com.fengshen.assistant.feature.floatball
 
 import android.content.Context
+import com.fengshen.assistant.core.AppTheme
+import com.fengshen.assistant.core.FloatBallPosition
 import com.fengshen.assistant.core.Module
 import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.SettingsStore
@@ -9,17 +11,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 悬浮球功能模块，负责管理悬浮球窗口的生命周期和样式同步。
- * 位置读写走 DataStore；显示前再次校验悬浮窗权限，避免权限被回收后创建窗口崩溃。
+ * 悬浮球功能模块，负责悬浮球窗口的生命周期、样式、位置和菜单快捷项同步。
+ * 自身设置页可见时隐藏球，离开后按保存位置恢复，避免悬浮球压住设置项。
  */
 class FloatBallModule(
     private val context: Context,
     private val settingsStore: SettingsStore,
+    private val appPageVisible: StateFlow<Boolean>,
 ) : Module {
     override val id: String = "floatball"
     override val enabled: Flow<Boolean> = settingsStore.floatBallEnabled
@@ -28,37 +31,65 @@ class FloatBallModule(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var startJob: Job? = null
     private var styleJob: Job? = null
+    private var sizeJob: Job? = null
+    private var themeJob: Job? = null
+    private var shortcutsJob: Job? = null
+    private var savedPosition: FloatBallPosition? = null
 
-    // 位置变化回写设置；模块不直接控制服务，由服务观察 enabled 后统一启停
     private val window = FloatBallWindow(
         context = context,
         onPositionChanged = { position ->
+            savedPosition = position
             scope.launch { settingsStore.saveFloatBallPosition(position) }
         },
     )
 
-    /** 先读取保存位置再显示；同时监听样式流，切换样式时实时刷新悬浮球 */
     override fun onStart() {
-        startJob?.cancel()
-        styleJob?.cancel()
+        cancelJobs()
         styleJob = scope.launch {
             settingsStore.floatBallStyle.collect { style -> window.setStyle(style) }
         }
+        sizeJob = scope.launch {
+            settingsStore.floatBallSize.collect { sizeDp -> window.setBallSizeDp(sizeDp) }
+        }
+        themeJob = scope.launch {
+            settingsStore.appTheme.collect { theme -> window.setDarkTheme(theme == AppTheme.DARK) }
+        }
+        shortcutsJob = scope.launch {
+            settingsStore.shortcutItems.collect { items -> window.setShortcuts(items) }
+        }
         startJob = scope.launch {
             // 位置按屏幕像素保存；换分辨率后由窗口按当前屏幕重新裁剪
-            val position = settingsStore.floatBallPosition.first()
-            if (PermissionFlow.canDrawOverlays(context)) {
-                window.show(position)
+            savedPosition = settingsStore.floatBallPosition.first()
+            // 首次显示前先取一次主题和大小，避免菜单以默认主题闪一下
+            window.setDarkTheme(settingsStore.appTheme.first() == AppTheme.DARK)
+            window.setBallSizeDp(settingsStore.floatBallSize.first())
+            appPageVisible.collect { pageVisible ->
+                if (pageVisible || !PermissionFlow.canDrawOverlays(context)) {
+                    window.hide()
+                } else {
+                    window.show(savedPosition)
+                }
             }
         }
     }
 
-    /** 取消启动协程和样式监听并移除悬浮球和菜单，保证重复调用安全 */
+    /** 取消协程并移除悬浮球和菜单，保证重复调用安全 */
     override fun onStop() {
+        cancelJobs()
+        window.hide()
+    }
+
+    private fun cancelJobs() {
         startJob?.cancel()
         styleJob?.cancel()
+        sizeJob?.cancel()
+        themeJob?.cancel()
+        shortcutsJob?.cancel()
         startJob = null
         styleJob = null
-        window.hide()
+        sizeJob = null
+        themeJob = null
+        shortcutsJob = null
     }
 }

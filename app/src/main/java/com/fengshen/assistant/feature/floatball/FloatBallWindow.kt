@@ -4,33 +4,45 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.widget.Toast
 import com.fengshen.assistant.R
+import com.fengshen.assistant.app.AssistantAccessibilityService
+import com.fengshen.assistant.core.DEFAULT_FLOAT_BALL_SIZE_DP
 import com.fengshen.assistant.core.FloatBallPosition
 import com.fengshen.assistant.core.FloatBallStyle
+import com.fengshen.assistant.core.PermissionFlow
+import com.fengshen.assistant.core.coerceFloatBallSize
+import com.fengshen.assistant.core.ShortcutItem
+import com.fengshen.assistant.core.SystemSettingEntry
 import com.fengshen.assistant.device.HaohanSpecs
-import com.fengshen.assistant.feature.settings.SettingsActivity
 import kotlin.math.hypot
 
 /**
- * 悬浮球窗口：API 30 必须使用 TYPE_APPLICATION_OVERLAY，旧悬浮窗类型会被拒绝。
- * 支持拖动、松手吸边、位置持久化、样式切换和单击展开快捷菜单；
- * 坐标以屏幕左上角为原点，底部始终避让原车 HvacBar。
+ * 悬浮球窗口：API 30 必须使用 TYPE_APPLICATION_OVERLAY。
+ * 手势状态机只保留单击展开面板和拖动吸边；拖动在位移超过车机容差后开始，
+ * 取消和多指不触发点击，避免误触。底部始终避让原车 HvacBar。
  */
 class FloatBallWindow(
     private val context: Context,
     private val onPositionChanged: (FloatBallPosition) -> Unit,
 ) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
-    private val sizePx = context.resources.getDimensionPixelSize(R.dimen.float_ball_size)
     private val marginPx = context.resources.getDimensionPixelSize(R.dimen.float_ball_margin)
+    private var ballSizePx = dpToPx(DEFAULT_FLOAT_BALL_SIZE_DP)
 
-    // 皓瀚车机底部 HvacBar 高度，单位像素，不能按普通手机 dp 处理
+    // 车机触控比手机更抖，拖动阈值取系统和 20dp 中的较大值
+    private val dragSlopPx = maxOf(
+        ViewConfiguration.get(context).scaledTouchSlop,
+        context.resources.getDimensionPixelSize(R.dimen.touch_slop_drag),
+    )
     private val bottomInset = HaohanSpecs.BOTTOM_BAR_HEIGHT_PX
 
     private var view: FloatBallView? = null
@@ -40,7 +52,11 @@ class FloatBallWindow(
 
     private val menu = FloatBallMenu(
         context = context,
-        onSettings = { openSettings() },
+        onDismiss = { view?.visibility = View.VISIBLE },
+        onOpenShortcut = { item -> openShortcut(item) },
+        onOpenSettings = { openSettings() },
+        onGoHome = { goHome() },
+        onGoBack = { goBack() },
     )
 
     /** 样式变化可能发生在悬浮球显示前后，先记录，创建视图时再应用 */
@@ -49,24 +65,56 @@ class FloatBallWindow(
         view?.setStyle(style)
     }
 
+    /** 菜单主题跟随应用设置；悬浮窗不会自动收到 Activity 的昼夜资源变化 */
+    fun setDarkTheme(dark: Boolean) {
+        menu.setDarkTheme(dark)
+    }
+
+    /** 调整圆点直径，显示中立即更新窗口尺寸并按新尺寸重新裁剪位置 */
+    fun setBallSizeDp(sizeDp: Int) {
+        val newSize = dpToPx(coerceFloatBallSize(sizeDp))
+        if (newSize == ballSizePx) return
+        ballSizePx = newSize
+        val ball = view ?: return
+        val layoutParams = ball.layoutParams as? WindowManager.LayoutParams ?: return
+        val maxX = currentMaxX()
+        val maxY = currentMaxY()
+        layoutParams.width = ballSizePx
+        layoutParams.height = ballSizePx
+        layoutParams.x = layoutParams.x.coerceIn(0, maxX)
+        layoutParams.y = layoutParams.y.coerceIn(0, maxY)
+        runCatching { windowManager.updateViewLayout(ball, layoutParams) }
+    }
+
+    private fun dpToPx(dp: Int): Int = (dp * context.resources.displayMetrics.density).toInt()
+
+    private fun currentMaxX(): Int = (screenWidth - ballSizePx).coerceAtLeast(0)
+
+    private fun currentMaxY(): Int = (screenHeight - bottomInset - ballSizePx).coerceAtLeast(0)
+
+    /** 快捷项由模块监听 DataStore 后推给菜单，菜单打开和添加页都使用同一份列表 */
+    fun setShortcuts(items: List<ShortcutItem>) {
+        menu.updateShortcuts(items)
+    }
+
     fun show(savedPosition: FloatBallPosition?) {
         // 已有窗口时不重复创建，防止服务重启时叠加多个悬浮球
         if (view != null) return
         val bounds = windowManager.currentWindowMetrics.bounds
         screenWidth = bounds.width()
         screenHeight = bounds.height()
-        val maxX = (screenWidth - sizePx).coerceAtLeast(0)
-        val maxY = (screenHeight - bottomInset - sizePx).coerceAtLeast(0)
-        val defaultX = (screenWidth - sizePx - marginPx).coerceAtLeast(0)
-        val defaultY = (screenHeight - bottomInset - sizePx - marginPx).coerceAtLeast(0)
+        val maxX = currentMaxX()
+        val maxY = currentMaxY()
+        val defaultX = (screenWidth - ballSizePx - marginPx).coerceAtLeast(0)
+        val defaultY = (screenHeight - bottomInset - ballSizePx - marginPx).coerceAtLeast(0)
         // 优先恢复保存位置，但必须裁剪回当前屏幕和 HvacBar 以上，避免换分辨率后飞出屏幕
         val initialX = savedPosition?.x?.coerceIn(0, maxX) ?: defaultX
         val initialY = savedPosition?.y?.coerceIn(0, maxY) ?: defaultY
 
         // 不抢焦点，避免影响原车交互；LAYOUT_IN_SCREEN 保证坐标按整屏计算
         val layoutParams = WindowManager.LayoutParams(
-            sizePx,
-            sizePx,
+            ballSizePx,
+            ballSizePx,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -79,15 +127,14 @@ class FloatBallWindow(
         val ball = FloatBallView(context).apply {
             setStyle(style)
             contentDescription = context.getString(R.string.float_ball_title)
-            setOnClickListener { toggleMenu(this, layoutParams) }
         }
-        applyDrag(ball, layoutParams, maxX, maxY)
+        applyDrag(ball, layoutParams)
         runCatching { windowManager.addView(ball, layoutParams) }
             .onSuccess { view = ball }
             .onFailure { Log.w(TAG, "add float ball failed", it) }
     }
 
-    /** 先关菜单再移除悬浮球，避免遮罩残留在窗口管理器 */
+    /** 设置页等自身页面可见时先关菜单再移除球，避免窗口残留遮挡页面 */
     fun hide() {
         menu.hide()
         val ball = view ?: return
@@ -96,33 +143,16 @@ class FloatBallWindow(
             .onFailure { Log.w(TAG, "remove float ball failed", it) }
     }
 
-    private fun toggleMenu(ball: FloatBallView, layoutParams: WindowManager.LayoutParams) {
-        if (menu.isShowing) {
-            menu.hide()
-        } else {
-            menu.show(
-                anchorX = layoutParams.x,
-                anchorY = layoutParams.y,
-                anchorSize = sizePx,
-                screenWidth = screenWidth,
-                screenHeight = screenHeight,
-                bottomInset = bottomInset,
-            )
-        }
-    }
-
     private fun applyDrag(
         ball: FloatBallView,
         layoutParams: WindowManager.LayoutParams,
-        maxX: Int,
-        maxY: Int,
     ) {
-        val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
         var downRawX = 0f
         var downRawY = 0f
         var startX = 0
         var startY = 0
         var dragging = false
+        var cancelled = false
 
         ball.setOnTouchListener { target, event ->
             when (event.actionMasked) {
@@ -132,35 +162,59 @@ class FloatBallWindow(
                     startX = layoutParams.x
                     startY = layoutParams.y
                     dragging = false
-                    // 按下缩放反馈，松开后恢复
+                    cancelled = false
+                    target.animate().cancel()
                     target.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).start()
                     true
                 }
 
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    // 第二根手指按下视为取消本次操作，不移动也不触发菜单
+                    cancelGesture(target, layoutParams, startX, startY, dragging)
+                    dragging = false
+                    cancelled = true
+                    true
+                }
+
+                MotionEvent.ACTION_POINTER_UP -> true
+
                 MotionEvent.ACTION_MOVE -> {
+                    if (cancelled) return@setOnTouchListener true
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
-                    // 用 touchSlop 区分点击和拖动，防止手指轻微抖动被误判
-                    if (!dragging && hypot(dx, dy) > touchSlop) {
+                    if (!dragging && hypot(dx, dy) > dragSlopPx) {
                         dragging = true
                         menu.hide()
                     }
                     if (dragging) {
-                        // 以按下时的坐标计算偏移，避免累计误差；实时裁剪到安全区
-                        layoutParams.x = (startX + dx.toInt()).coerceIn(0, maxX)
-                        layoutParams.y = (startY + dy.toInt()).coerceIn(0, maxY)
-                        windowManager.updateViewLayout(target, layoutParams)
+                        // 以按下时的坐标计算偏移，避免累计误差；每次移动按当前圆点尺寸实时裁剪
+                        layoutParams.x = (startX + dx.toInt()).coerceIn(0, currentMaxX())
+                        layoutParams.y = (startY + dy.toInt()).coerceIn(0, currentMaxY())
+                        runCatching { windowManager.updateViewLayout(target, layoutParams) }
                     }
                     true
                 }
 
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_UP -> {
+                    target.animate().cancel()
                     target.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
-                    if (!dragging) {
-                        target.performClick()
-                    } else if (event.actionMasked == MotionEvent.ACTION_UP) {
-                        snapToEdge(target, layoutParams, maxX)
+                    if (cancelled) {
+                        cancelled = false
+                        return@setOnTouchListener true
                     }
+                    if (dragging) {
+                        dragging = false
+                        snapToEdge(target, layoutParams)
+                    } else {
+                        openMenu(ball)
+                    }
+                    true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    cancelGesture(target, layoutParams, startX, startY, dragging)
+                    dragging = false
+                    cancelled = true
                     true
                 }
 
@@ -169,12 +223,38 @@ class FloatBallWindow(
         }
     }
 
-    private fun snapToEdge(ball: View, layoutParams: WindowManager.LayoutParams, maxX: Int) {
-        val targetX = if (layoutParams.x + sizePx / 2 < screenWidth / 2) 0 else maxX
+    private fun cancelGesture(
+        target: View,
+        layoutParams: WindowManager.LayoutParams,
+        startX: Int,
+        startY: Int,
+        dragging: Boolean,
+    ) {
+        target.animate().cancel()
+        target.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
+        if (dragging) {
+            layoutParams.x = startX
+            layoutParams.y = startY
+            runCatching { windowManager.updateViewLayout(target, layoutParams) }
+        }
+    }
+
+    private fun openMenu(ball: FloatBallView) {
+        if (menu.isShowing) return
+        // 面板打开时隐藏球，避免球压在面板或面板下方设置项上；关闭面板后恢复
+        if (menu.show(screenWidth, screenHeight, bottomInset)) {
+            ball.visibility = View.INVISIBLE
+        }
+    }
+
+    private fun snapToEdge(ball: View, layoutParams: WindowManager.LayoutParams) {
+        val maxX = currentMaxX()
+        val targetX = if (layoutParams.x + ballSizePx / 2 < screenWidth / 2) 0 else maxX
         // 先持久化目标位置再执行动画；动画只负责视觉，落点以保存值为准
         onPositionChanged(FloatBallPosition(targetX, layoutParams.y))
         ValueAnimator.ofInt(layoutParams.x, targetX).apply {
-            duration = 150
+            duration = 180
+            interpolator = DecelerateInterpolator()
             addUpdateListener { animator ->
                 layoutParams.x = animator.animatedValue as Int
                 runCatching { windowManager.updateViewLayout(ball, layoutParams) }
@@ -183,11 +263,62 @@ class FloatBallWindow(
         }
     }
 
+    private fun openShortcut(item: ShortcutItem) {
+        val intent = when (item) {
+            is ShortcutItem.App -> Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(item.packageName, item.activityName)
+
+            is ShortcutItem.SystemSetting -> SystemSettingEntry.fromId(item.id)
+                ?.let { Intent(it.action) }
+        }
+        if (intent == null) {
+            Toast.makeText(context, R.string.shortcut_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                // 车机可能裁剪个别设置页，系统设置类入口退回设置首页
+                if (item is ShortcutItem.SystemSetting && item.id != SystemSettingEntry.HOME.id) {
+                    val fallback = Intent(Settings.ACTION_SETTINGS).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
+                    )
+                    runCatching { context.startActivity(fallback) }
+                        .onFailure { Toast.makeText(context, R.string.shortcut_unavailable, Toast.LENGTH_SHORT).show() }
+                } else {
+                    Toast.makeText(context, R.string.shortcut_unavailable, Toast.LENGTH_SHORT).show()
+                }
+            }
+    }
+
     private fun openSettings() {
-        // 从 Service 上下文启动 Activity 必须带 NEW_TASK，CLEAR_TOP 复用已打开的设置页
-        val intent = Intent(context, SettingsActivity::class.java)
+        // 菜单里的“设置”属于悬浮球，直接进入悬浮球功能页；Service 启动 Activity 必须带 NEW_TASK
+        val intent = Intent(context, FloatBallSettingsActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        context.startActivity(intent)
+        runCatching { context.startActivity(intent) }
+            .onFailure { Toast.makeText(context, R.string.shortcut_unavailable, Toast.LENGTH_SHORT).show() }
+    }
+
+    /** 主页只要 HOME Intent，不需要无障碍或 root；启动时依赖已有悬浮窗权限豁免后台限制 */
+    private fun goHome() {
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_HOME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        runCatching { context.startActivity(intent) }
+            .onFailure { Toast.makeText(context, R.string.shortcut_unavailable, Toast.LENGTH_SHORT).show() }
+    }
+
+    /** 返回依赖已开启的无障碍服务；未开启时提示并跳到系统无障碍设置页 */
+    private fun goBack() {
+        if (PermissionFlow.isAccessibilityEnabled(context) && AssistantAccessibilityService.performBack()) {
+            return
+        }
+        Toast.makeText(context, R.string.accessibility_required, Toast.LENGTH_SHORT).show()
+        val intent = PermissionFlow.accessibilitySettingsIntent()
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+            .onFailure { Log.w(TAG, "open accessibility settings failed") }
     }
 
     private companion object {

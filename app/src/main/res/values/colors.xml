@@ -23,4 +23,6 @@
     <color name="float_ball_ink_end">#E612151B</color>
     <color name="float_ball_ink_ring">#33FFFFFF</color>
     <color name="fengshen_logo">#2E3A69</color>
+    <color name="scrim">#66000000</color>
+    <color name="error">#D93025</color>
 </resources>

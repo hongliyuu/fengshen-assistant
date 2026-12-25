@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 字号：按车机画布放大 -->
-    <dimen name="text_page_title">44sp</dimen>
-    <dimen name="text_page_subtitle">24sp</dimen>
-    <dimen name="text_section_label">24sp</dimen>
-    <dimen name="text_card_title">30sp</dimen>
-    <dimen name="text_body">24sp</dimen>
-    <dimen name="text_button">24sp</dimen>
-    <dimen name="text_style_label">24sp</dimen>
-    <dimen name="text_menu_item">24sp</dimen>
-
     <!-- 间距 -->
     <dimen name="space_page_horizontal">48dp</dimen>
     <dimen name="space_page_top">64dp</dimen>
@@ -23,23 +13,42 @@
     <dimen name="card_radius">28dp</dimen>
     <dimen name="card_stroke">1dp</dimen>
     <dimen name="row_min_height">112dp</dimen>
-    <dimen name="button_min_height">88dp</dimen>
     <dimen name="icon_container">72dp</dimen>
     <dimen name="icon_size">40dp</dimen>
-    <dimen name="menu_icon_size">36dp</dimen>
     <dimen name="style_preview_size">96dp</dimen>
     <dimen name="style_option_min_height">176dp</dimen>
     <dimen name="style_label_margin">12dp</dimen>
     <dimen name="style_options_margin">16dp</dimen>
-    <dimen name="button_corner">24dp</dimen>
-    <dimen name="button_padding_horizontal">28dp</dimen>
+    <dimen name="theme_option_padding_horizontal">20dp</dimen>
 
-    <!-- 悬浮球与菜单 -->
-    <dimen name="float_ball_size">80dp</dimen>
+    <!-- 首页功能宫格 -->
+    <dimen name="home_tile_min_height">224dp</dimen>
+    <dimen name="home_icon_container">96dp</dimen>
+    <dimen name="home_icon_size">52dp</dimen>
+    <dimen name="home_tile_padding">28dp</dimen>
+    <dimen name="home_tile_label_margin">20dp</dimen>
+
+    <!-- 悬浮球与快捷菜单 -->
     <dimen name="float_ball_margin">24dp</dimen>
-    <dimen name="menu_width">360dp</dimen>
-    <dimen name="menu_radius">24dp</dimen>
-    <dimen name="menu_padding">12dp</dimen>
-    <dimen name="menu_item_height">88dp</dimen>
-    <dimen name="menu_item_padding_horizontal">24dp</dimen>
+    <dimen name="touch_slop_drag">20dp</dimen>
+    <dimen name="menu_panel_width">420dp</dimen>
+    <dimen name="menu_panel_padding">20dp</dimen>
+    <dimen name="menu_header_margin">16dp</dimen>
+    <dimen name="menu_tile_min_height">96dp</dimen>
+    <dimen name="menu_tile_icon_container">48dp</dimen>
+    <dimen name="menu_tile_icon">30dp</dimen>
+    <dimen name="menu_tile_label_margin">6dp</dimen>
+    <dimen name="menu_dock_margin">12dp</dimen>
+    <dimen name="menu_divider_height">1dp</dimen>
+
+    <!-- 设置页内的快捷菜单管理页 -->
+    <dimen name="segment_height">60dp</dimen>
+    <dimen name="segment_radius">20dp</dimen>
+    <dimen name="segment_item_radius">16dp</dimen>
+    <dimen name="shortcut_row_min_height">80dp</dimen>
+    <dimen name="shortcut_icon_container">44dp</dimen>
+    <dimen name="shortcut_icon">30dp</dimen>
+    <dimen name="shortcut_action_size">48dp</dimen>
+    <dimen name="order_handle_size">48dp</dimen>
+    <dimen name="size_slider_width">360dp</dimen>
 </resources>

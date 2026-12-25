@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 快捷菜单管理页列表行：未添加显示“＋ 添加”，已添加显示“✕ 移除”，两者样式统一 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    style="@style/Widget.Fengshen.ShortcutRow">
+
+    <FrameLayout
+        android:layout_width="@dimen/shortcut_icon_container"
+        android:layout_height="@dimen/shortcut_icon_container"
+        android:background="@drawable/bg_menu_icon_circle">
+
+        <ImageView
+            android:id="@+id/pickIcon"
+            android:layout_width="@dimen/shortcut_icon"
+            android:layout_height="@dimen/shortcut_icon"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/pickLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        style="@style/TextAppearance.Fengshen.CardTitle" />
+
+    <TextView
+        android:id="@+id/pickAction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:minHeight="@dimen/shortcut_action_size"
+        android:gravity="center_vertical"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:text="@string/shortcut_add"
+        style="@style/TextAppearance.Fengshen.Label" />
+</LinearLayout>

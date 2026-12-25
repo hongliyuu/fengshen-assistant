@@ -1,13 +1,66 @@
-<!-- 悬浮球快捷菜单：不再提供隐藏入口，避免误触；隐藏走设置页开关 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="@dimen/menu_width"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮球快捷面板：上方文字描述和快捷项，底部固定设置/主页/返回 -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/menu_panel_width"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_float_menu"
-    android:orientation="vertical"
-    android:paddingTop="@dimen/menu_padding"
-    android:paddingBottom="@dimen/menu_padding">
+    style="@style/Widget.Fengshen.PanelCard">
 
-    <include
-        android:id="@+id/actionSettings"
-        layout="@layout/item_float_menu_action" />
-</LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/menu_panel_padding">
+
+        <TextView
+            android:id="@+id/menuTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/menu_title"
+            style="@style/TextAppearance.Fengshen.CardTitle" />
+
+        <LinearLayout
+            android:id="@+id/shortcutGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/menu_header_margin"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/emptyHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/menu_header_margin"
+            android:gravity="center"
+            android:paddingTop="20dp"
+            android:paddingBottom="20dp"
+            android:text="@string/menu_empty_hint"
+            android:visibility="gone"
+            style="@style/TextAppearance.Fengshen.Body" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/menu_divider_height"
+            android:layout_marginTop="@dimen/menu_header_margin"
+            android:background="@color/outline" />
+
+        <LinearLayout
+            android:id="@+id/dockRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/menu_dock_margin"
+            android:orientation="horizontal">
+
+            <include
+                android:id="@+id/dockSettings"
+                layout="@layout/item_menu_tile" />
+
+            <include
+                android:id="@+id/dockHome"
+                layout="@layout/item_menu_tile" />
+
+            <include
+                android:id="@+id/dockBack"
+                layout="@layout/item_menu_tile" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -34,10 +34,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ## 设计与交互
 
-- 视觉遵循 Material 3 语义颜色、字体层级和组件状态，深浅两套 token 跟随系统昼夜
+- 视觉遵循 Material 3 语义颜色、字体层级和组件状态，深浅两套 token 由应用设置中的主题控制，不跟随系统昼夜
 - 颜色、字号、间距、圆角、控件尺寸集中在资源文件；页面不写死色值，不逐处重复内联样式
 - 车机画布 `1440×1920`、density 160：大字号、高对比、触控目标不小于 76dp，设置页底部留白 220dp 避开 HvacBar
-- 设置页使用 ViewModel + UiState + 单向数据流；Activity 只渲染状态、发事件
+- 应用首页是功能宫格，每个格子对应一个独立功能模块，点击进入该功能内容页；全局主题与权限放在“设置”模块
+- 功能页使用 ViewModel + UiState + 单向数据流；Activity 只渲染状态、发事件
 - `AssistantService` 是模块启停唯一执行者；UI 只改设置，不直接 `stopService`
 - 悬浮球单击展开快捷菜单，拖动吸边并持久化位置，点外部关闭
 

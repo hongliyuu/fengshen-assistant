@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 应用级设置页：只放全局主题与系统权限，功能模块设置回到对应模块页面 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -14,48 +15,25 @@
         android:paddingEnd="@dimen/space_page_horizontal"
         android:paddingBottom="@dimen/space_page_bottom">
 
-        <!-- 顶部标题区：不再展示内部服务运行状态 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/backButton"
+                style="@style/Widget.Fengshen.BackButton" />
 
             <TextView
                 android:id="@+id/title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/app_name"
+                android:layout_marginStart="8dp"
+                android:text="@string/settings_title"
                 style="@style/TextAppearance.Fengshen.PageTitle" />
-
-            <TextView
-                android:id="@+id/subtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_text_gap"
-                android:text="@string/settings_subtitle"
-                style="@style/TextAppearance.Fengshen.PageSubtitle" />
         </LinearLayout>
 
-        <!-- 功能分组：每个功能模块一张卡片 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_section"
-            android:text="@string/section_features"
-            style="@style/TextAppearance.Fengshen.SectionLabel" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_item_gap"
-            style="@style/Widget.Fengshen.Card">
-
-            <include
-                android:id="@+id/rowFloatBall"
-                layout="@layout/item_setting_toggle" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 外观分组：单击预览直接切换样式，选中项由 FloatBallView 绘制外圈 -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -72,113 +50,49 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/space_card">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/space_card"
+                android:paddingTop="20dp"
+                android:paddingEnd="@dimen/space_card"
+                android:paddingBottom="20dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/float_ball_style_title"
+                    android:layout_weight="1"
+                    android:text="@string/theme_title"
                     style="@style/TextAppearance.Fengshen.CardTitle" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:id="@+id/themeTrack"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/style_options_margin"
-                    android:orientation="horizontal">
+                    android:background="@drawable/bg_segment_track"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
 
-                    <LinearLayout
-                        android:id="@+id/optionIos"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/themeLight"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        style="@style/Widget.Fengshen.StyleOption">
+                        android:paddingStart="@dimen/theme_option_padding_horizontal"
+                        android:paddingEnd="@dimen/theme_option_padding_horizontal"
+                        android:text="@string/theme_light"
+                        style="@style/Widget.Fengshen.SegmentTab" />
 
-                        <com.fengshen.assistant.feature.floatball.FloatBallView
-                            android:id="@+id/previewIos"
-                            android:layout_width="@dimen/style_preview_size"
-                            android:layout_height="@dimen/style_preview_size" />
-
-                        <TextView
-                            android:id="@+id/labelIos"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/style_label_margin"
-                            android:text="@string/style_ios"
-                            style="@style/TextAppearance.Fengshen.StyleLabel" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/optionFengshen"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/themeDark"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        style="@style/Widget.Fengshen.StyleOption">
-
-                        <com.fengshen.assistant.feature.floatball.FloatBallView
-                            android:id="@+id/previewFengshen"
-                            android:layout_width="@dimen/style_preview_size"
-                            android:layout_height="@dimen/style_preview_size" />
-
-                        <TextView
-                            android:id="@+id/labelFengshen"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/style_label_margin"
-                            android:text="@string/style_fengshen"
-                            style="@style/TextAppearance.Fengshen.StyleLabel" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/optionBlueStar"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        style="@style/Widget.Fengshen.StyleOption">
-
-                        <com.fengshen.assistant.feature.floatball.FloatBallView
-                            android:id="@+id/previewBlueStar"
-                            android:layout_width="@dimen/style_preview_size"
-                            android:layout_height="@dimen/style_preview_size" />
-
-                        <TextView
-                            android:id="@+id/labelBlueStar"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/style_label_margin"
-                            android:text="@string/style_blue_star"
-                            style="@style/TextAppearance.Fengshen.StyleLabel" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/optionInk"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        style="@style/Widget.Fengshen.StyleOption">
-
-                        <com.fengshen.assistant.feature.floatball.FloatBallView
-                            android:id="@+id/previewInk"
-                            android:layout_width="@dimen/style_preview_size"
-                            android:layout_height="@dimen/style_preview_size" />
-
-                        <TextView
-                            android:id="@+id/labelInk"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/style_label_margin"
-                            android:text="@string/style_ink"
-                            style="@style/TextAppearance.Fengshen.StyleLabel" />
-                    </LinearLayout>
+                        android:paddingStart="@dimen/theme_option_padding_horizontal"
+                        android:paddingEnd="@dimen/theme_option_padding_horizontal"
+                        android:text="@string/theme_dark"
+                        style="@style/Widget.Fengshen.SegmentTab" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 权限分组：状态与授权入口 -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -192,9 +106,24 @@
             android:layout_marginTop="@dimen/space_item_gap"
             style="@style/Widget.Fengshen.Card">
 
-            <include
-                android:id="@+id/rowOverlayPermission"
-                layout="@layout/item_setting_action" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/rowOverlayPermission"
+                    layout="@layout/item_setting_action" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/outline" />
+
+                <include
+                    android:id="@+id/rowAccessibility"
+                    layout="@layout/item_setting_action" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

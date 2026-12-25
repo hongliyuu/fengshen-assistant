@@ -14,17 +14,23 @@ import com.fengshen.assistant.feature.settings.SettingsActivity
  * 使用低重要性和 onlyAlertOnce，避免每次启动反复响铃打断驾驶。
  */
 object NotificationHelper {
-    const val CHANNEL_ID = "assistant"
+    // 换新渠道 ID 以便老版本已创建的渠道也能应用“不显示角标”配置
+    const val CHANNEL_ID = "assistant_service"
+    private const val LEGACY_CHANNEL_ID = "assistant"
     const val NOTIFICATION_ID = 1
 
-    /** Android 8+ 必须先建通知渠道，否则前台通知不会显示 */
+    /** Android 8+ 必须先建通知渠道，否则前台通知不会显示；关闭角标避免桌面图标右上角出现小圆点 */
     fun createChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        // 清理旧渠道，避免设置页残留两个同名通知类别
+        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         val channel = NotificationChannel(
             CHANNEL_ID,
             context.getString(R.string.notification_channel_name),
             NotificationManager.IMPORTANCE_LOW,
-        )
+        ).apply {
+            setShowBadge(false)
+        }
         manager.createNotificationChannel(channel)
     }
 

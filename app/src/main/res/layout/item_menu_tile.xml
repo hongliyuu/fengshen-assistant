@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 菜单格子同时用于快捷项和底部固定栏 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    style="@style/Widget.Fengshen.MenuTile">
+
+    <FrameLayout
+        android:id="@+id/tileIconContainer"
+        android:layout_width="@dimen/menu_tile_icon_container"
+        android:layout_height="@dimen/menu_tile_icon_container"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_menu_icon_circle">
+
+        <ImageView
+            android:id="@+id/tileIcon"
+            android:layout_width="@dimen/menu_tile_icon"
+            android:layout_height="@dimen/menu_tile_icon"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tileLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/menu_tile_label_margin"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:maxLines="1"
+        style="@style/TextAppearance.Fengshen.CardTitle" />
+</LinearLayout>

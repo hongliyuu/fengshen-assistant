@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页宫格：每个格子代表一个功能模块，点击进入对应内容页 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/space_page_horizontal"
+    android:paddingTop="@dimen/space_page_top"
+    android:paddingEnd="@dimen/space_page_horizontal">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/app_name"
+        style="@style/TextAppearance.Fengshen.PageTitle" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/homeGrid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="16dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/space_page_bottom"
+        android:scrollbars="none" />
+</LinearLayout>

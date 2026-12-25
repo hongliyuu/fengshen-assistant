@@ -8,6 +8,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Android 11 包可见性限制下，必须声明才能枚举其它桌面应用加入菜单 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".app.AssistantApp"
         android:allowBackup="false"
@@ -16,9 +24,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FengshenAssistant">
 
-        <!-- 设置入口：启动器显示的唯一 Activity -->
+        <!-- 首页功能宫格：启动器显示的唯一入口，每个格子进入对应功能页 -->
         <activity
-            android:name=".feature.settings.SettingsActivity"
+            android:name=".feature.home.HomeActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -26,11 +34,40 @@
             </intent-filter>
         </activity>
 
+        <!-- 悬浮球功能页：开关、快捷菜单管理、样式和大小 -->
+        <activity
+            android:name=".feature.floatball.FloatBallSettingsActivity"
+            android:exported="false" />
+
+        <!-- 应用级设置页：主题与全局权限 -->
+        <activity
+            android:name=".feature.settings.SettingsActivity"
+            android:exported="false" />
+
+        <!-- 快捷菜单管理页：应用/系统设置添加移除、已添加拖动排序 -->
+        <activity
+            android:name=".feature.shortcuts.ShortcutManagerActivity"
+            android:exported="false" />
+
         <!-- dataSync 为 Android 11 已识别的类型；targetSdk 35 同时满足 Android 14+ 类型声明要求 -->
         <service
             android:name=".app.AssistantService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- 用于执行菜单快捷操作，不读取窗口内容 -->
+        <service
+            android:name=".app.AssistantAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
 
         <!-- Android 11 上 BOOT_COMPLETED 可豁免后台启动前台服务；应用被强停或未启动前不会收到 -->
         <receiver

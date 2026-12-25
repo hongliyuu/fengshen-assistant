@@ -1,29 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">风神助手</string>
-    <string name="settings_subtitle">皓瀚车机助手</string>
+    <string name="settings_title">设置</string>
     <string name="notification_channel_name">风神助手</string>
     <string name="notification_title">风神助手运行中</string>
     <string name="notification_text">后台服务运行中</string>
 
-    <string name="section_features">功能</string>
     <string name="section_appearance">外观</string>
     <string name="section_permissions">权限与后台</string>
     <string name="float_ball_title">悬浮球</string>
     <string name="float_ball_subtitle">单击展开菜单，拖动可移动</string>
     <string name="overlay_permission_title">悬浮窗权限</string>
     <string name="permission_granted">已授权</string>
-    <string name="permission_not_granted">未授权，需先开启悬浮窗权限</string>
-    <string name="grant_permission">去授权</string>
-    <string name="open_system_settings">系统设置</string>
-    <string name="overlay_permission_required">需要悬浮窗权限才能显示悬浮球</string>
+    <string name="permission_not_granted">未授权，点击前往开启</string>
     <string name="overlay_permission_denied">未授予悬浮窗权限，悬浮球未开启</string>
 
-    <string name="float_ball_style_title">悬浮球样式</string>
+    <string name="accessibility_permission_title">无障碍服务</string>
+    <string name="accessibility_permission_enabled">已开启</string>
+    <string name="accessibility_permission_disabled">未开启</string>
+    <string name="accessibility_service_label">风神助手</string>
+    <string name="accessibility_service_description">用于执行菜单快捷操作，不读取屏幕内容</string>
+    <string name="accessibility_required">请先开启风神助手的无障碍服务</string>
+
+    <string name="shortcut_menu_title">快捷菜单</string>
+    <string name="shortcut_menu_count">已添加 %1$d 项</string>
+    <string name="shortcut_menu_empty">未添加快捷项</string>
+
+    <string name="float_ball_style_title">样式</string>
+    <string name="float_ball_size_title">大小</string>
     <string name="style_ios">小白点</string>
     <string name="style_fengshen">风神</string>
     <string name="style_blue_star">蓝星</string>
     <string name="style_ink">墨点</string>
+    <string name="theme_title">主题</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
 
-    <string name="menu_settings">设置</string>
+    <string name="menu_title">快捷菜单</string>
+    <string name="menu_empty_hint">在设置中添加快捷项</string>
+    <string name="menu_dock_settings">设置</string>
+    <string name="menu_dock_home">主页</string>
+    <string name="menu_dock_back">返回</string>
+
+    <string name="shortcut_manager_title">快捷菜单</string>
+    <string name="shortcut_tab_apps">应用</string>
+    <string name="shortcut_tab_settings">系统设置</string>
+    <string name="shortcut_tab_added">已添加</string>
+    <string name="shortcut_add">＋ 添加</string>
+    <string name="shortcut_remove">✕ 移除</string>
+    <string name="shortcut_max_reached">最多添加 8 个快捷项</string>
+    <string name="shortcut_unavailable">目标不可用</string>
+    <string name="shortcut_loading">加载中…</string>
+    <string name="shortcut_order_empty">从「应用」或「系统设置」添加</string>
+    <string name="shortcut_drag_handle">拖动排序</string>
+
+    <string name="setting_system">系统设置</string>
+    <string name="setting_wifi">Wi-Fi</string>
+    <string name="setting_bluetooth">蓝牙</string>
+    <string name="setting_display">显示</string>
+    <string name="setting_sound">声音</string>
+    <string name="setting_apps">应用管理</string>
+    <string name="setting_location">位置信息</string>
 </resources>
