@@ -46,6 +46,20 @@ class HomeActivity : AppCompatActivity() {
         )
         binding.homeGrid.layoutManager = GridLayoutManager(this, COLUMN_COUNT)
         binding.homeGrid.adapter = HomeAdapter(tiles)
+        handleOpenRequest(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenRequest(intent)
+    }
+
+    /** 从悬浮球菜单进入设置时先经过首页，保证返回键回到功能宫格而不是直接退出应用 */
+    private fun handleOpenRequest(intent: Intent) {
+        if (!intent.getBooleanExtra(EXTRA_OPEN_FLOAT_BALL_SETTINGS, false)) return
+        intent.removeExtra(EXTRA_OPEN_FLOAT_BALL_SETTINGS)
+        startActivity(Intent(this, FloatBallSettingsActivity::class.java))
     }
 
     override fun onStart() {
@@ -90,7 +104,8 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private companion object {
-        const val COLUMN_COUNT = 2
+    companion object {
+        const val EXTRA_OPEN_FLOAT_BALL_SETTINGS = "open_float_ball_settings"
+        private const val COLUMN_COUNT = 2
     }
 }

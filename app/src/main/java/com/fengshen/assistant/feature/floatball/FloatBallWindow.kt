@@ -21,6 +21,7 @@ import com.fengshen.assistant.core.FloatBallStyle
 import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.coerceFloatBallSize
 import com.fengshen.assistant.core.ShortcutItem
+import com.fengshen.assistant.feature.home.HomeActivity
 import com.fengshen.assistant.core.SystemSettingEntry
 import com.fengshen.assistant.device.HaohanSpecs
 import kotlin.math.hypot
@@ -293,9 +294,14 @@ class FloatBallWindow(
     }
 
     private fun openSettings() {
-        // 菜单里的“设置”属于悬浮球，直接进入悬浮球功能页；Service 启动 Activity 必须带 NEW_TASK
-        val intent = Intent(context, FloatBallSettingsActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        // 先进入应用首页再由首页打开悬浮球设置，保证返回键回到功能宫格而不是直接退出
+        val intent = Intent(context, HomeActivity::class.java)
+            .putExtra(HomeActivity.EXTRA_OPEN_FLOAT_BALL_SETTINGS, true)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
         runCatching { context.startActivity(intent) }
             .onFailure { Toast.makeText(context, R.string.shortcut_unavailable, Toast.LENGTH_SHORT).show() }
     }
