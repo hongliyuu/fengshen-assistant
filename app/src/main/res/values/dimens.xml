@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 字号：按车机画布放大 -->
+    <dimen name="text_page_title">44sp</dimen>
+    <dimen name="text_page_subtitle">24sp</dimen>
+    <dimen name="text_section_label">24sp</dimen>
+    <dimen name="text_card_title">30sp</dimen>
+    <dimen name="text_body">24sp</dimen>
+    <dimen name="text_button">24sp</dimen>
+    <dimen name="text_style_label">24sp</dimen>
+    <dimen name="text_menu_item">24sp</dimen>
+
+    <!-- 间距 -->
+    <dimen name="space_page_horizontal">48dp</dimen>
+    <dimen name="space_page_top">64dp</dimen>
+    <dimen name="space_page_bottom">220dp</dimen>
+    <dimen name="space_section">40dp</dimen>
+    <dimen name="space_card">28dp</dimen>
+    <dimen name="space_item_gap">16dp</dimen>
+    <dimen name="space_text_gap">4dp</dimen>
+
+    <!-- 控件尺寸 -->
+    <dimen name="card_radius">28dp</dimen>
+    <dimen name="card_stroke">1dp</dimen>
+    <dimen name="row_min_height">112dp</dimen>
+    <dimen name="button_min_height">88dp</dimen>
+    <dimen name="icon_container">72dp</dimen>
+    <dimen name="icon_size">40dp</dimen>
+    <dimen name="menu_icon_size">36dp</dimen>
+    <dimen name="style_preview_size">96dp</dimen>
+    <dimen name="style_option_min_height">176dp</dimen>
+    <dimen name="style_label_margin">12dp</dimen>
+    <dimen name="style_options_margin">16dp</dimen>
+    <dimen name="button_corner">24dp</dimen>
+    <dimen name="button_padding_horizontal">28dp</dimen>
+
+    <!-- 悬浮球与菜单 -->
+    <dimen name="float_ball_size">80dp</dimen>
+    <dimen name="float_ball_margin">24dp</dimen>
+    <dimen name="menu_width">360dp</dimen>
+    <dimen name="menu_radius">24dp</dimen>
+    <dimen name="menu_padding">12dp</dimen>
+    <dimen name="menu_item_height">88dp</dimen>
+    <dimen name="menu_item_padding_horizontal">24dp</dimen>
+</resources>

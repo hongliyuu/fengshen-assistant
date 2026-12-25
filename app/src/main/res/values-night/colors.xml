@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 语义色：深色 -->
+    <color name="background">#0E1116</color>
+    <color name="surface">#181C22</color>
+    <color name="surface_variant">#222831</color>
+    <color name="outline">#2E3642</color>
+    <color name="text_primary">#F3F5F7</color>
+    <color name="text_secondary">#9AA4B2</color>
+    <color name="accent">#4C8DFF</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="accent_container">#1E3359</color>
+    <color name="on_accent_container">#BBD4FF</color>
+    <color name="float_ball_start">#4C8DFF</color>
+    <color name="float_ball_end">#2F6FE4</color>
+    <color name="float_ball_foreground">#FFFFFF</color>
+    <color name="float_ball_ring">#66FFFFFF</color>
+    <color name="float_ball_ios_base">#99484850</color>
+    <color name="float_ball_ios_center">#CCD6D6DC</color>
+    <color name="float_ball_white">#F7F8FA</color>
+    <color name="float_ball_white_stroke">#33000000</color>
+    <color name="float_ball_ink_start">#E62B303A</color>
+    <color name="float_ball_ink_end">#E612151B</color>
+    <color name="float_ball_ink_ring">#33FFFFFF</color>
+    <color name="fengshen_logo">#2E3A69</color>
+</resources>
