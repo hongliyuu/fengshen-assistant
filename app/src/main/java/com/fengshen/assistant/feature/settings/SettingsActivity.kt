@@ -1,5 +1,6 @@
 package com.fengshen.assistant.feature.settings
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -26,6 +27,19 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        inflateContent()
+        collectEvents()
+        collectState()
+    }
+
+    /** 主题切换由 AppCompat 原地更新配置，不重建 Activity；这里只重新加载当前页布局和绑定 */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        inflateContent()
+        renderState(viewModel.uiState.value)
+    }
+
+    private fun inflateContent() {
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applyAppThemeSystemBars()
@@ -33,8 +47,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.backButton.setOnClickListener { finish() }
         bindRows()
         bindThemeControls()
-        collectEvents()
-        collectState()
     }
 
     override fun onStart() {
@@ -85,6 +97,8 @@ class SettingsActivity : AppCompatActivity() {
         if (AppCompatDelegate.getDefaultNightMode() != mode) {
             AppCompatDelegate.setDefaultNightMode(mode)
         }
+        // DataStore 异步回写前先同步选中态，避免重建布局后短暂显示旧选项
+        bindThemeSelection(theme)
     }
 
     private fun collectEvents() {
@@ -107,25 +121,27 @@ class SettingsActivity : AppCompatActivity() {
     private fun collectState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
-                    binding.rowOverlayPermission.rowStatus.text = getString(
-                        if (state.overlayPermissionGranted) {
-                            R.string.permission_granted
-                        } else {
-                            R.string.permission_not_granted
-                        },
-                    )
-                    binding.rowAccessibility.rowStatus.text = getString(
-                        if (state.accessibilityEnabled) {
-                            R.string.accessibility_permission_enabled
-                        } else {
-                            R.string.accessibility_permission_disabled
-                        },
-                    )
-                    bindThemeSelection(state.appTheme)
-                }
+                viewModel.uiState.collect { state -> renderState(state) }
             }
         }
+    }
+
+    private fun renderState(state: SettingsUiState) {
+        binding.rowOverlayPermission.rowStatus.text = getString(
+            if (state.overlayPermissionGranted) {
+                R.string.permission_granted
+            } else {
+                R.string.permission_not_granted
+            },
+        )
+        binding.rowAccessibility.rowStatus.text = getString(
+            if (state.accessibilityEnabled) {
+                R.string.accessibility_permission_enabled
+            } else {
+                R.string.accessibility_permission_disabled
+            },
+        )
+        bindThemeSelection(state.appTheme)
     }
 
     /** 主题二选一，复用分段胶囊样式；应用主题由应用内配置，不跟随系统 */

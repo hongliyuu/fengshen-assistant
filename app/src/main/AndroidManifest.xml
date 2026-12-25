@@ -27,6 +27,7 @@
         <!-- 首页功能宫格：启动器显示的唯一入口，每个格子进入对应功能页 -->
         <activity
             android:name=".feature.home.HomeActivity"
+            android:configChanges="uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -42,6 +43,7 @@
         <!-- 应用级设置页：主题与全局权限 -->
         <activity
             android:name=".feature.settings.SettingsActivity"
+            android:configChanges="uiMode"
             android:exported="false" />
 
         <!-- 快捷菜单管理页：应用/系统设置添加移除、已添加拖动排序 -->

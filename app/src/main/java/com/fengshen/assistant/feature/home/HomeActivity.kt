@@ -1,12 +1,14 @@
 package com.fengshen.assistant.feature.home
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
@@ -23,9 +25,25 @@ import com.fengshen.assistant.feature.settings.SettingsActivity
  */
 class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
+    private var needsRebindOnStart = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        bindContent()
+        handleOpenRequest(intent)
+    }
+
+    /** 主题切换时首页通常位于设置页下方，只标记待刷新，回到首页前再重建宫格，避免切换瞬间做后台布局 */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            bindContent()
+        } else {
+            needsRebindOnStart = true
+        }
+    }
+
+    private fun bindContent() {
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applyAppThemeSystemBars()
@@ -46,7 +64,6 @@ class HomeActivity : AppCompatActivity() {
         )
         binding.homeGrid.layoutManager = GridLayoutManager(this, COLUMN_COUNT)
         binding.homeGrid.adapter = HomeAdapter(tiles)
-        handleOpenRequest(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -64,6 +81,10 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (needsRebindOnStart) {
+            needsRebindOnStart = false
+            bindContent()
+        }
         // 首页也属于应用自身页面，前台期间隐藏悬浮球
         (application as AssistantApp).graph.onAppPageStarted()
     }
