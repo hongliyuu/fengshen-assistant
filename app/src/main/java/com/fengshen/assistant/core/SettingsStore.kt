@@ -118,11 +118,11 @@ class SettingsStore(private val context: Context) {
         }
     }
 
-    /** 添加菜单快捷项，新项插入最前；重复项直接忽略 */
+    /** 添加菜单快捷项，新项插入最前；重复项和超过圆点容纳上限的请求直接忽略 */
     suspend fun addShortcut(item: ShortcutItem) {
         context.assistantDataStore.edit { prefs ->
             val current = ShortcutCodec.decode(prefs[shortcutItemsKey])
-            if (current.any { it.key == item.key }) return@edit
+            if (current.size >= MAX_SHORTCUT_COUNT || current.any { it.key == item.key }) return@edit
             prefs[shortcutItemsKey] = ShortcutCodec.encode(listOf(item) + current)
         }
     }
@@ -135,6 +135,7 @@ class SettingsStore(private val context: Context) {
             val ordered = items
                 .filter { it.key in allowedKeys }
                 .distinctBy { it.key }
+                .take(MAX_SHORTCUT_COUNT)
             prefs[shortcutItemsKey] = ShortcutCodec.encode(ordered)
         }
     }

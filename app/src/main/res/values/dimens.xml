@@ -41,6 +41,10 @@
     <dimen name="menu_dock_margin">12dp</dimen>
     <dimen name="menu_divider_height">1dp</dimen>
     <dimen name="menu_tile_feedback_corner">20dp</dimen>
+    <dimen name="menu_page_dot_size">8dp</dimen>
+    <dimen name="menu_page_dot_active_width">20dp</dimen>
+    <dimen name="menu_page_dot_spacing">8dp</dimen>
+    <dimen name="menu_page_dot_margin_top">8dp</dimen>
 
     <!-- 设置页内的快捷菜单管理页 -->
     <dimen name="segment_height">60dp</dimen>

@@ -5,6 +5,17 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.fengshen.assistant.R
 
+const val SHORTCUT_COLUMNS = 3
+const val SHORTCUT_ROWS = 3
+const val SHORTCUTS_PER_PAGE = SHORTCUT_COLUMNS * SHORTCUT_ROWS
+
+/**
+ * 圆点指示器最多容纳 23 页：面板内容宽 380dp，
+ * 选中点 20dp、未选中点 8dp、间距 8dp，20 + (N - 1) * (8 + 8) <= 380 得 N = 23。
+ */
+const val MAX_SHORTCUT_PAGES = 23
+const val MAX_SHORTCUT_COUNT = MAX_SHORTCUT_PAGES * SHORTCUTS_PER_PAGE
+
 /**
  * 悬浮球菜单里的快捷项，应用和系统设置统一成同一种持久化数据，
  * 新增类型时只需要扩展密封接口和编解码，不影响菜单渲染逻辑。
