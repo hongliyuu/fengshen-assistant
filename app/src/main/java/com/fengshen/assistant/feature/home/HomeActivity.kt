@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
     private var needsRebindOnStart = false
+    private var launchPermissionHandled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,7 +106,10 @@ class HomeActivity : AppCompatActivity() {
             needsRebindOnStart = false
             bindContent()
         }
-        ensureFloatBallOnLaunch()
+        if (!launchPermissionHandled) {
+            launchPermissionHandled = true
+            ensureFloatBallOnLaunch()
+        }
     }
 
     /** 首次安装默认开启悬浮球：启动只静默补齐权限，不把用户带离首页，失败时仅提示 */
