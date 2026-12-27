@@ -15,8 +15,8 @@ import java.nio.charset.StandardCharsets
  * 所有调用都会阻塞，必须在 IO 线程执行。
  */
 object LocalAdb {
-    private const val HOST = "127.0.0.1"
-    private const val PORT = 5555
+    const val HOST = "127.0.0.1"
+    const val PORT = 5555
     private const val CONNECT_TIMEOUT_MS = 1500
     private const val READ_TIMEOUT_MS = 3000
     private const val MAX_DATA = 256 * 1024
@@ -30,6 +30,23 @@ object LocalAdb {
     private const val A_CLSE = 0x45534c43
     private const val A_WRTE = 0x45545257
 
+    /** 本机 ADB 通道状态，用于 ADB 管理页区分未监听与需要 RSA 授权 */
+    enum class State { OK, AUTH_REQUIRED, UNREACHABLE }
+
+    data class ProbeResult(val state: State)
+
+    private class AuthRequiredException : Exception("ADB AUTH required")
+
+    /** 探测握手与 shell 可用性；不修改任何系统状态 */
+    fun probe(): ProbeResult = try {
+        execShell("id").getOrThrow()
+        ProbeResult(State.OK)
+    } catch (_: AuthRequiredException) {
+        ProbeResult(State.AUTH_REQUIRED)
+    } catch (_: Throwable) {
+        ProbeResult(State.UNREACHABLE)
+    }
+
     /** 执行单条 shell 命令并返回标准输出；连接或协议失败返回 failure */
     fun execShell(command: String): Result<String> = runCatching {
         Socket().use { socket ->
@@ -42,7 +59,7 @@ object LocalAdb {
             send(output, A_CNXN, ADB_VERSION, MAX_DATA, "host::\u0000".toByteArray(StandardCharsets.UTF_8))
             val handshake = readMessage(input)
             if (handshake.command == A_AUTH) {
-                error("ADB AUTH required")
+                throw AuthRequiredException()
             }
             check(handshake.command == A_CNXN) { "unexpected ADB handshake: ${handshake.command}" }
 
@@ -66,7 +83,7 @@ object LocalAdb {
                         if (message.arg1 == LOCAL_ID) break
                     }
 
-                    A_AUTH -> error("ADB AUTH required")
+                    A_AUTH -> throw AuthRequiredException()
                 }
             }
             result.toString(StandardCharsets.UTF_8.name()).trim()

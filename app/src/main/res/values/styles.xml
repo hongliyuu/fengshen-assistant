@@ -128,4 +128,17 @@
         <item name="android:paddingStart">8dp</item>
         <item name="android:paddingEnd">8dp</item>
     </style>
+
+    <!-- ADB 管理页按钮 -->
+    <style name="Widget.Fengshen.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">72dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="cornerRadius">20dp</item>
+    </style>
+
+    <style name="Widget.Fengshen.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">72dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="cornerRadius">20dp</item>
+    </style>
 </resources>

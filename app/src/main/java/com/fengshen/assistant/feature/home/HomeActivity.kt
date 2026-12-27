@@ -20,6 +20,7 @@ import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityHomeBinding
 import com.fengshen.assistant.databinding.ItemHomeTileBinding
+import com.fengshen.assistant.feature.adb.AdbManagerActivity
 import com.fengshen.assistant.feature.floatball.FloatBallSettingsActivity
 import com.fengshen.assistant.feature.settings.SettingsActivity
 import kotlinx.coroutines.flow.first
@@ -57,6 +58,12 @@ class HomeActivity : AppCompatActivity() {
         applyAppThemeSystemBars()
 
         val tiles = listOf(
+            HomeTile(
+                iconRes = R.drawable.ic_setting_adb,
+                titleRes = R.string.adb_manager_title,
+            ) {
+                startActivity(Intent(this, AdbManagerActivity::class.java))
+            },
             HomeTile(
                 iconRes = R.drawable.ic_setting_float_ball,
                 titleRes = R.string.float_ball_title,

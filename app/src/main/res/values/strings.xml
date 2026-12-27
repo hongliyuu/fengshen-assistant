@@ -55,4 +55,43 @@
     <string name="setting_sound">声音</string>
     <string name="setting_apps">应用管理</string>
     <string name="setting_location">位置信息</string>
+
+    <string name="adb_manager_title">ADB 管理</string>
+    <string name="adb_section_wireless">无线调试</string>
+    <string name="adb_section_permissions">权限自检</string>
+    <string name="adb_section_ipo">开机保活</string>
+    <string name="adb_section_command">执行命令</string>
+    <string name="adb_unavailable_hint">本机 ADB 不可用，请从车机工程模式开启 ADB 后重试</string>
+    <string name="adb_auth_hint">本机 ADB 需要 RSA 认证，请在电脑端确认授权后重试</string>
+    <string name="adb_lan_connect_command">局域网连接（电脑与车机连接同一热点或 Wi-Fi 后执行）：\nadb connect %1$s</string>
+    <string name="adb_no_addresses">未检测到局域网地址，请确认车机热点或 Wi-Fi 已连接</string>
+    <string name="adb_wireless_status_enabled">无线 ADB：已开启（端口 %1$d）</string>
+    <string name="adb_wireless_status_disabled">无线 ADB：未开启</string>
+    <string name="adb_wireless_disabled_hint">请从车机工程模式或 PC ADB 开启后重试</string>
+    <string name="adb_command_failed">命令执行失败</string>
+    <string name="adb_command_error">执行失败：%1$s</string>
+    <string name="adb_command_output_empty">（无输出）</string>
+    <string name="adb_not_available">本机 ADB 5555 不可用</string>
+    <string name="adb_permissions_status">悬浮窗权限：%1$s\n无障碍服务：%2$s</string>
+    <string name="adb_granted">已授予</string>
+    <string name="adb_not_granted">未授予</string>
+    <string name="adb_accessibility_enabled">已开启</string>
+    <string name="adb_accessibility_disabled">未开启</string>
+    <string name="adb_grant_missing">补齐缺失权限</string>
+    <string name="adb_permissions_all_granted">悬浮窗与无障碍权限已就绪</string>
+    <string name="adb_ipo_entry_title">开机保活</string>
+    <string name="adb_ipo_entry_desc">管理 IPO 关机白名单，修改后需重启车机</string>
+    <string name="adb_ipo_saved">IPO 白名单已保存，重启车机后生效</string>
+    <string name="adb_command_hint">输入 shell 命令</string>
+    <string name="adb_command_run">执行</string>
+    <string name="adb_command_running">执行中…</string>
+    <string name="adb_command_clear">清空</string>
+
+    <string name="ipo_title">开机保活</string>
+    <string name="ipo_hint">勾选的应用不会在车机低功耗关机时被强停；修改后需重启车机生效</string>
+    <string name="ipo_search_hint">搜索应用名称或包名</string>
+    <string name="ipo_loading">加载中…</string>
+    <string name="ipo_empty">未找到应用</string>
+    <string name="ipo_not_installed">未安装</string>
+    <string name="ipo_adb_unavailable">本机 ADB 不可用，无法读取或修改白名单</string>
 </resources>
