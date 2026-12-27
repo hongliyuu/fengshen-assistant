@@ -1,6 +1,5 @@
 package com.fengshen.assistant.feature.adb
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -16,7 +15,7 @@ import com.fengshen.assistant.databinding.ActivityAdbManagerBinding
 import kotlinx.coroutines.launch
 
 /**
- * ADB 管理页：展示本机 ADB 5555、无线 ADB、权限、开机保活入口与命令执行。
+ * ADB 管理页：展示本机 ADB 5555、无线 ADB、权限与命令执行。
  * 所有系统修改只在用户明确点击后执行，状态由 ViewModel 单向下发。
  */
 class AdbManagerActivity : AppCompatActivity() {
@@ -30,7 +29,6 @@ class AdbManagerActivity : AppCompatActivity() {
         applyAppThemeSystemBars()
 
         binding.backButton.setOnClickListener { finish() }
-        bindStaticRows()
         bindListeners()
         collectEvents()
         collectState()
@@ -41,17 +39,8 @@ class AdbManagerActivity : AppCompatActivity() {
         viewModel.refresh()
     }
 
-    private fun bindStaticRows() {
-        binding.rowIpo.icon.setImageResource(R.drawable.ic_setting_apps)
-        binding.rowIpo.rowTitle.setText(R.string.adb_ipo_entry_title)
-        binding.rowIpo.rowStatus.setText(R.string.adb_ipo_entry_desc)
-    }
-
     private fun bindListeners() {
         binding.buttonGrantPermissions.setOnClickListener { viewModel.onGrantPermissionsRequested() }
-        binding.rowIpo.root.setOnClickListener {
-            startActivity(Intent(this, IpoAppsActivity::class.java))
-        }
         binding.buttonRunCommand.setOnClickListener {
             viewModel.onCommandRunRequested(binding.commandInput.text?.toString().orEmpty())
         }

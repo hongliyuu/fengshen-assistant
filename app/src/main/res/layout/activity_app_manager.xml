@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 开机保活应用列表：搜索并勾选任意应用写入 IPO 白名单 -->
+<!-- 应用管理列表：搜索 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -24,28 +24,62 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/ipo_title"
+            android:text="@string/app_manager_title"
             style="@style/TextAppearance.Fengshen.PageTitle" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/hintText"
+    <LinearLayout
+        android:id="@+id/categoryTrack"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/ipo_hint"
-        style="@style/TextAppearance.Fengshen.Body" />
+        android:layout_marginTop="24dp"
+        android:background="@drawable/bg_segment_track"
+        android:orientation="horizontal"
+        android:padding="4dp">
+
+        <TextView
+            android:id="@+id/tabAll"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_manager_category_all"
+            style="@style/Widget.Fengshen.SegmentTab" />
+
+        <TextView
+            android:id="@+id/tabPersonal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_manager_category_personal"
+            style="@style/Widget.Fengshen.SegmentTab" />
+
+        <TextView
+            android:id="@+id/tabSystem"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_manager_category_system"
+            style="@style/Widget.Fengshen.SegmentTab" />
+
+        <TextView
+            android:id="@+id/tabPlugin"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_manager_category_plugin"
+            style="@style/Widget.Fengshen.SegmentTab" />
+    </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp">
+        android:layout_marginTop="16dp">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/searchInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/ipo_search_hint"
+            android:hint="@string/app_manager_search_hint"
             android:imeOptions="actionSearch"
             android:inputType="text"
             android:maxLines="1"
@@ -55,6 +89,7 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="8dp"
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
@@ -71,7 +106,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="@string/ipo_empty"
+            android:text="@string/app_manager_empty"
             android:visibility="gone"
             style="@style/TextAppearance.Fengshen.Body" />
     </FrameLayout>

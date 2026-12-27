@@ -21,6 +21,7 @@ import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityHomeBinding
 import com.fengshen.assistant.databinding.ItemHomeTileBinding
 import com.fengshen.assistant.feature.adb.AdbManagerActivity
+import com.fengshen.assistant.feature.apps.AppManagerActivity
 import com.fengshen.assistant.feature.floatball.FloatBallSettingsActivity
 import com.fengshen.assistant.feature.settings.SettingsActivity
 import kotlinx.coroutines.flow.first
@@ -33,8 +34,6 @@ import kotlinx.coroutines.launch
 class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
     private var needsRebindOnStart = false
-    private var overlaySettingsRequested = false
-    private var accessibilitySettingsRequested = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +57,12 @@ class HomeActivity : AppCompatActivity() {
         applyAppThemeSystemBars()
 
         val tiles = listOf(
+            HomeTile(
+                iconRes = R.drawable.ic_setting_apps,
+                titleRes = R.string.app_manager_title,
+            ) {
+                startActivity(Intent(this, AppManagerActivity::class.java))
+            },
             HomeTile(
                 iconRes = R.drawable.ic_setting_adb,
                 titleRes = R.string.adb_manager_title,
@@ -103,37 +108,25 @@ class HomeActivity : AppCompatActivity() {
         ensureFloatBallOnLaunch()
     }
 
-    /** 首次安装默认开启悬浮球：有系统设置页先引导授权，25107 无系统页时走本机 ADB 自动授予 */
+    /** 首次安装默认开启悬浮球：启动只静默补齐权限，不把用户带离首页，失败时仅提示 */
     private fun ensureFloatBallOnLaunch() {
         val app = application as AssistantApp
         lifecycleScope.launch {
             if (!app.graph.settingsStore.floatBallEnabled.first()) return@launch
-            val result = PermissionFlow.ensureFloatBallPermissions(this@HomeActivity)
+            val result = PermissionFlow.grantFloatBallPermissionsSilently(this@HomeActivity)
             if (!result.overlayGranted) {
-                val settingsIntent = result.overlaySettingsIntent
-                if (settingsIntent != null && !overlaySettingsRequested) {
-                    overlaySettingsRequested = true
-                    startActivity(settingsIntent)
-                    return@launch
-                }
                 app.graph.settingsStore.setFloatBallEnabled(false)
                 Toast.makeText(
                     this@HomeActivity,
-                    if (settingsIntent != null) R.string.overlay_permission_denied else R.string.overlay_permission_grant_failed,
+                    R.string.overlay_permission_grant_failed,
                     Toast.LENGTH_SHORT,
                 ).show()
                 return@launch
             }
             if (!result.accessibilityGranted) {
-                val settingsIntent = result.accessibilitySettingsIntent
-                if (settingsIntent != null && !accessibilitySettingsRequested) {
-                    accessibilitySettingsRequested = true
-                    startActivity(settingsIntent)
-                    return@launch
-                }
                 Toast.makeText(
                     this@HomeActivity,
-                    if (settingsIntent != null) R.string.accessibility_required else R.string.accessibility_permission_grant_failed,
+                    R.string.accessibility_permission_grant_failed,
                     Toast.LENGTH_SHORT,
                 ).show()
             }

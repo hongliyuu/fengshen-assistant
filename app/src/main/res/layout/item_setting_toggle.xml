@@ -46,5 +46,6 @@
         android:id="@+id/rowSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/space_item_gap" />
+        android:layout_marginStart="@dimen/space_item_gap"
+        style="@style/Widget.Fengshen.SettingsSwitch" />
 </LinearLayout>

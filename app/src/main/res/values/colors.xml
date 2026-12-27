@@ -25,4 +25,8 @@
     <color name="fengshen_logo">#2E3A69</color>
     <color name="scrim">#66000000</color>
     <color name="error">#D93025</color>
+    <color name="switch_track_off_disabled">#80ECEFF3</color>
+    <color name="switch_track_on_disabled">#662F6FE4</color>
+    <color name="switch_thumb_off_disabled">#665E6978</color>
+    <color name="switch_thumb_on_disabled">#CCFFFFFF</color>
 </resources>

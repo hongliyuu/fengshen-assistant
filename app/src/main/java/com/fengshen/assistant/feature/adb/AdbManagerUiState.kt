@@ -4,12 +4,6 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import com.fengshen.assistant.core.LocalAdb
 
-object AdbManager {
-    const val SELF_PACKAGE = "com.fengshen.assistant"
-    const val EASY_TOUCH_PACKAGE = "com.shere.assistivetouch"
-    const val IPO_WHITELIST_PROP = "persist.ipo.shutdown.process.wl"
-}
-
 data class AdbManagerUiState(
     val loading: Boolean = true,
     val adbState: LocalAdb.State = LocalAdb.State.UNREACHABLE,

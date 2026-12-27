@@ -53,7 +53,18 @@ object PermissionFlow {
         return intent.takeIf { it.resolveActivity(context.packageManager) != null }
     }
 
-    /** 确保悬浮球需要的两项权限，已开启则复用；缺失且无系统页时尝试本机 ADB 自动授予 */
+    /** 启动时静默补齐悬浮球权限：只走本机 ADB 自动授予，不返回也不跳转系统设置页 */
+    suspend fun grantFloatBallPermissionsSilently(context: Context): FloatBallPermissionResult =
+        withContext(Dispatchers.IO) {
+            val overlayGranted = canDrawOverlays(context) || grantOverlay(context)
+            val accessibilityGranted = isAccessibilityEnabled(context) || grantAccessibility(context)
+            FloatBallPermissionResult(
+                overlayGranted = overlayGranted,
+                accessibilityGranted = accessibilityGranted,
+            )
+        }
+
+    /** 用户主动开启悬浮球或执行权限自检时使用：有系统设置页先跳页，无系统页走本机 ADB 自动授予 */
     suspend fun ensureFloatBallPermissions(context: Context): FloatBallPermissionResult =
         withContext(Dispatchers.IO) {
             var overlaySettings: Intent? = null

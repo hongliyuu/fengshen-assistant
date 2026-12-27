@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ADB 管理页：无线 ADB、权限自检、开机保活入口、命令执行 -->
+<!-- ADB 管理页：无线 ADB、权限自检、命令执行 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -113,24 +113,6 @@
                     android:text="@string/adb_grant_missing"
                     style="@style/Widget.Fengshen.Button" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_section"
-            android:text="@string/adb_section_ipo"
-            style="@style/TextAppearance.Fengshen.SectionLabel" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_item_gap"
-            style="@style/Widget.Fengshen.Card">
-
-            <include
-                android:id="@+id/rowIpo"
-                layout="@layout/item_setting_action" />
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
