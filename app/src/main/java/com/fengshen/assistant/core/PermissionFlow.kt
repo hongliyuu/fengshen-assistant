@@ -2,22 +2,26 @@ package com.fengshen.assistant.core
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import com.fengshen.assistant.app.AssistantAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** 悬浮球权限检测结果 */
+/** 悬浮球权限检测结果；需要用户手动授权时带回系统设置页 Intent */
 data class FloatBallPermissionResult(
     val overlayGranted: Boolean,
     val accessibilityGranted: Boolean,
+    val overlaySettingsIntent: Intent? = null,
+    val accessibilitySettingsIntent: Intent? = null,
 )
 
 /**
- * 特殊权限检测与自授权：
- * 25107 没有悬浮窗/无障碍系统设置页，普通应用也无法直接改这两项权限，
- * 因此缺失时通过本机 ADB 5555 通道（adbd root）执行 appops 和 secure settings 写入。
+ * 特殊权限检测与授权：
+ * 系统存在悬浮窗/无障碍设置页时返回对应 Intent 让用户手动开启；
+ * 25107 裁剪了这两个系统页，缺失时通过本机 ADB 5555（adbd root）自动写入。
  */
 object PermissionFlow {
     /** API 30 车机使用 TYPE_APPLICATION_OVERLAY，缺少该权限创建悬浮窗会直接抛异常 */
@@ -36,12 +40,48 @@ object PermissionFlow {
         return raw.split(':').any { ComponentName.unflattenFromString(it) == expected }
     }
 
-    /** 确保悬浮球需要的两项权限，已经开启则直接复用，缺失时尝试本机 ADB 自动授予 */
+    fun overlaySettingsIntent(context: Context): Intent? {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}"),
+        )
+        return intent.takeIf { it.resolveActivity(context.packageManager) != null }
+    }
+
+    fun accessibilitySettingsIntent(context: Context): Intent? {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        return intent.takeIf { it.resolveActivity(context.packageManager) != null }
+    }
+
+    /** 确保悬浮球需要的两项权限，已开启则复用；缺失且无系统页时尝试本机 ADB 自动授予 */
     suspend fun ensureFloatBallPermissions(context: Context): FloatBallPermissionResult =
         withContext(Dispatchers.IO) {
-            val overlayGranted = canDrawOverlays(context) || grantOverlay(context)
-            val accessibilityGranted = isAccessibilityEnabled(context) || grantAccessibility(context)
-            FloatBallPermissionResult(overlayGranted, accessibilityGranted)
+            var overlaySettings: Intent? = null
+            var accessibilitySettings: Intent? = null
+            val overlayGranted = canDrawOverlays(context) || run {
+                val intent = overlaySettingsIntent(context)
+                if (intent != null) {
+                    overlaySettings = intent
+                    false
+                } else {
+                    grantOverlay(context)
+                }
+            }
+            val accessibilityGranted = isAccessibilityEnabled(context) || run {
+                val intent = accessibilitySettingsIntent(context)
+                if (intent != null) {
+                    accessibilitySettings = intent
+                    false
+                } else {
+                    grantAccessibility(context)
+                }
+            }
+            FloatBallPermissionResult(
+                overlayGranted = overlayGranted,
+                accessibilityGranted = accessibilityGranted,
+                overlaySettingsIntent = overlaySettings,
+                accessibilitySettingsIntent = accessibilitySettings,
+            )
         }
 
     private suspend fun grantOverlay(context: Context): Boolean {

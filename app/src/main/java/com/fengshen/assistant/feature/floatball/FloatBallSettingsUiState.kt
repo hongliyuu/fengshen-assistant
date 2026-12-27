@@ -1,5 +1,6 @@
 package com.fengshen.assistant.feature.floatball
 
+import android.content.Intent
 import androidx.annotation.StringRes
 import com.fengshen.assistant.core.DEFAULT_FLOAT_BALL_SIZE_DP
 import com.fengshen.assistant.core.FloatBallStyle
@@ -13,8 +14,9 @@ data class FloatBallSettingsUiState(
     val floatBallSizeDp: Int = DEFAULT_FLOAT_BALL_SIZE_DP,
 )
 
-/** 悬浮球页一次性事件：打开快捷菜单管理、Toast */
+/** 悬浮球页一次性事件：打开快捷菜单管理、系统权限页、Toast */
 sealed interface FloatBallSettingsEvent {
     data object OpenShortcutManager : FloatBallSettingsEvent
+    data class OpenSystemSettings(val intent: Intent) : FloatBallSettingsEvent
     data class ShowMessage(@param:StringRes val messageRes: Int) : FloatBallSettingsEvent
 }

@@ -92,6 +92,9 @@ class FloatBallSettingsActivity : AppCompatActivity() {
                         FloatBallSettingsEvent.OpenShortcutManager -> {
                             startActivity(Intent(this@FloatBallSettingsActivity, ShortcutManagerActivity::class.java))
                         }
+                        is FloatBallSettingsEvent.OpenSystemSettings -> {
+                            startActivity(event.intent)
+                        }
                         is FloatBallSettingsEvent.ShowMessage -> {
                             Toast.makeText(this@FloatBallSettingsActivity, event.messageRes, Toast.LENGTH_SHORT).show()
                         }

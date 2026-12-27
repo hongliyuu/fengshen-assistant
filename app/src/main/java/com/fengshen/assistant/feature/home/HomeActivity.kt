@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
     private var needsRebindOnStart = false
+    private var overlaySettingsRequested = false
+    private var accessibilitySettingsRequested = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,25 +96,37 @@ class HomeActivity : AppCompatActivity() {
         ensureFloatBallOnLaunch()
     }
 
-    /** 首次安装默认开启悬浮球：启动时补权限并直接拉起服务，不需要用户再点开关 */
+    /** 首次安装默认开启悬浮球：有系统设置页先引导授权，25107 无系统页时走本机 ADB 自动授予 */
     private fun ensureFloatBallOnLaunch() {
         val app = application as AssistantApp
         lifecycleScope.launch {
             if (!app.graph.settingsStore.floatBallEnabled.first()) return@launch
             val result = PermissionFlow.ensureFloatBallPermissions(this@HomeActivity)
             if (!result.overlayGranted) {
+                val settingsIntent = result.overlaySettingsIntent
+                if (settingsIntent != null && !overlaySettingsRequested) {
+                    overlaySettingsRequested = true
+                    startActivity(settingsIntent)
+                    return@launch
+                }
                 app.graph.settingsStore.setFloatBallEnabled(false)
                 Toast.makeText(
                     this@HomeActivity,
-                    R.string.overlay_permission_grant_failed,
+                    if (settingsIntent != null) R.string.overlay_permission_denied else R.string.overlay_permission_grant_failed,
                     Toast.LENGTH_SHORT,
                 ).show()
                 return@launch
             }
             if (!result.accessibilityGranted) {
+                val settingsIntent = result.accessibilitySettingsIntent
+                if (settingsIntent != null && !accessibilitySettingsRequested) {
+                    accessibilitySettingsRequested = true
+                    startActivity(settingsIntent)
+                    return@launch
+                }
                 Toast.makeText(
                     this@HomeActivity,
-                    R.string.accessibility_permission_grant_failed,
+                    if (settingsIntent != null) R.string.accessibility_required else R.string.accessibility_permission_grant_failed,
                     Toast.LENGTH_SHORT,
                 ).show()
             }
