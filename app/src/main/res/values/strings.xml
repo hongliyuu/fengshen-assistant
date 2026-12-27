@@ -40,7 +40,6 @@
     <string name="shortcut_tab_added">已添加</string>
     <string name="shortcut_add">＋ 添加</string>
     <string name="shortcut_remove">✕ 移除</string>
-    <string name="shortcut_max_reached">最多添加 8 个快捷项</string>
     <string name="shortcut_unavailable">目标不可用</string>
     <string name="shortcut_loading">加载中…</string>
     <string name="shortcut_order_empty">从「应用」或「系统设置」添加</string>

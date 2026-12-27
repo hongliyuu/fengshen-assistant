@@ -18,12 +18,13 @@
             android:text="@string/menu_title"
             style="@style/TextAppearance.Fengshen.CardTitle" />
 
-        <LinearLayout
-            android:id="@+id/shortcutGrid"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/shortcutPager"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/menu_header_margin"
-            android:orientation="vertical" />
+            android:overScrollMode="never"
+            android:scrollbars="none" />
 
         <TextView
             android:id="@+id/emptyHint"

@@ -5,9 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.fengshen.assistant.R
 
-/** 菜单最多保留 8 个快捷项，第 9 格在未满时固定作为添加入口 */
-const val MAX_SHORTCUT_COUNT = 8
-
 /**
  * 悬浮球菜单里的快捷项，应用和系统设置统一成同一种持久化数据，
  * 新增类型时只需要扩展密封接口和编解码，不影响菜单渲染逻辑。

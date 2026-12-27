@@ -12,13 +12,16 @@ import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.PagerSnapHelper
+import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
-import com.fengshen.assistant.core.MAX_SHORTCUT_COUNT
 import com.fengshen.assistant.core.ShortcutItem
 import com.fengshen.assistant.core.SystemSettingEntry
 import com.fengshen.assistant.databinding.ItemFloatMenuBinding
@@ -27,7 +30,7 @@ import com.fengshen.assistant.databinding.ItemMenuTileBinding
 /**
  * 悬浮球快捷面板。
  * 只负责快捷启动和底部固定设置/主页/返回，顶部放文字描述；
- * 快捷项的增删统一在风神助手设置页的“快捷菜单”管理页完成。
+ * 快捷项按 3×3 一页展示，左右滑动翻页；增删统一在“快捷菜单”管理页完成。
  */
 class FloatBallMenu(
     context: Context,
@@ -46,6 +49,7 @@ class FloatBallMenu(
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private var scrim: FrameLayout? = null
     private var binding: ItemFloatMenuBinding? = null
+    private var pagerAdapter: ShortcutPagerAdapter? = null
     private var shortcuts: List<ShortcutItem> = emptyList()
 
     val isShowing: Boolean
@@ -69,7 +73,7 @@ class FloatBallMenu(
 
     /** 菜单展示期间快捷项由 DataStore 流刷新，避免添加/移除后需要手动重建窗口 */
     fun updateShortcuts(items: List<ShortcutItem>) {
-        shortcuts = items.take(MAX_SHORTCUT_COUNT)
+        shortcuts = items
         if (binding != null) renderMain()
     }
 
@@ -79,6 +83,7 @@ class FloatBallMenu(
 
         val menuBinding = ItemFloatMenuBinding.inflate(inflater)
         bindDock(menuBinding)
+        setupShortcutPager(menuBinding)
 
         val overlay = FrameLayout(themedContext).apply {
             setBackgroundColor(ContextCompat.getColor(themedContext, R.color.scrim))
@@ -126,9 +131,20 @@ class FloatBallMenu(
         val current = scrim ?: return
         scrim = null
         binding = null
+        pagerAdapter = null
         runCatching { windowManager.removeView(current) }
             .onFailure { Log.w(TAG, "hide float menu failed", it) }
         onDismiss()
+    }
+
+    private fun setupShortcutPager(menuBinding: ItemFloatMenuBinding) {
+        val adapter = ShortcutPagerAdapter()
+        menuBinding.shortcutPager.layoutManager =
+            LinearLayoutManager(themedContext, RecyclerView.HORIZONTAL, false)
+        menuBinding.shortcutPager.itemAnimator = null
+        menuBinding.shortcutPager.adapter = adapter
+        PagerSnapHelper().attachToRecyclerView(menuBinding.shortcutPager)
+        pagerAdapter = adapter
     }
 
     private fun bindDock(menuBinding: ItemFloatMenuBinding) {
@@ -165,51 +181,20 @@ class FloatBallMenu(
 
     private fun renderMain() {
         val menuBinding = binding ?: return
-        menuBinding.shortcutGrid.removeAllViews()
+        val adapter = pagerAdapter ?: return
         if (shortcuts.isEmpty()) {
-            menuBinding.shortcutGrid.visibility = View.GONE
+            menuBinding.shortcutPager.visibility = View.GONE
             menuBinding.emptyHint.visibility = View.VISIBLE
+            adapter.submit(emptyList())
             return
         }
-        menuBinding.shortcutGrid.visibility = View.VISIBLE
+        menuBinding.shortcutPager.visibility = View.VISIBLE
         menuBinding.emptyHint.visibility = View.GONE
-
         val cells = shortcuts.map { resolveTile(it) }
-        val rowCount = (cells.size + COLUMN_COUNT - 1) / COLUMN_COUNT
-        for (rowIndex in 0 until rowCount) {
-            val row = LinearLayout(themedContext).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                )
-            }
-            for (column in 0 until COLUMN_COUNT) {
-                val index = rowIndex * COLUMN_COUNT + column
-                if (index >= cells.size) {
-                    // 空位用占位 View 保持三列等宽对齐
-                    val spacer = View(themedContext)
-                    spacer.layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                    row.addView(spacer)
-                    continue
-                }
-                val tile = ItemMenuTileBinding.inflate(inflater, row, false)
-                val data = cells[index]
-                bindTile(
-                    tile = tile,
-                    label = data.label,
-                    drawable = data.icon,
-                    iconRes = data.iconRes,
-                    tintRes = if (data.iconRes != null) R.color.text_primary else null,
-                )
-                tile.root.setOnClickListener {
-                    onOpenShortcut(data.item)
-                    hide()
-                }
-                row.addView(tile.root)
-            }
-            menuBinding.shortcutGrid.addView(row)
+        val pages = cells.chunked(ITEMS_PER_PAGE).map { page ->
+            List(ITEMS_PER_PAGE) { index -> page.getOrNull(index) }
         }
+        adapter.submit(pages)
     }
 
     private fun bindTile(
@@ -280,6 +265,77 @@ class FloatBallMenu(
         view.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(themedContext, colorRes))
     }
 
+    private inner class ShortcutPagerAdapter : RecyclerView.Adapter<PageHolder>() {
+        private var pages: List<List<TileData?>> = emptyList()
+
+        fun submit(newPages: List<List<TileData?>>) {
+            pages = newPages
+            notifyDataSetChanged()
+        }
+
+        override fun getItemCount(): Int = pages.size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder {
+            val page = LinearLayout(themedContext).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT,
+                )
+            }
+            val tiles = ArrayList<ItemMenuTileBinding>(ITEMS_PER_PAGE)
+            for (rowIndex in 0 until ROW_COUNT) {
+                val row = LinearLayout(themedContext).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    )
+                }
+                for (column in 0 until COLUMN_COUNT) {
+                    val tile = ItemMenuTileBinding.inflate(inflater, row, false)
+                    row.addView(tile.root)
+                    tiles.add(tile)
+                }
+                page.addView(row)
+            }
+            return PageHolder(page, tiles)
+        }
+
+        override fun onBindViewHolder(holder: PageHolder, position: Int) {
+            holder.bind(pages[position])
+        }
+    }
+
+    private inner class PageHolder(
+        view: View,
+        private val tiles: List<ItemMenuTileBinding>,
+    ) : RecyclerView.ViewHolder(view) {
+        fun bind(pageData: List<TileData?>) {
+            tiles.forEachIndexed { index, tile ->
+                val data = pageData.getOrNull(index)
+                if (data == null) {
+                    // 末页空位保持占位高度，保证多页之间面板尺寸一致
+                    tile.root.visibility = View.INVISIBLE
+                    tile.root.setOnClickListener(null)
+                    return@forEachIndexed
+                }
+                tile.root.visibility = View.VISIBLE
+                bindTile(
+                    tile = tile,
+                    label = data.label,
+                    drawable = data.icon,
+                    iconRes = data.iconRes,
+                    tintRes = if (data.iconRes != null) R.color.text_primary else null,
+                )
+                tile.root.setOnClickListener {
+                    onOpenShortcut(data.item)
+                    hide()
+                }
+            }
+        }
+    }
+
     private data class TileData(
         val item: ShortcutItem,
         val label: String,
@@ -290,5 +346,7 @@ class FloatBallMenu(
     private companion object {
         const val TAG = "FloatBallMenu"
         const val COLUMN_COUNT = 3
+        const val ROW_COUNT = 3
+        const val ITEMS_PER_PAGE = COLUMN_COUNT * ROW_COUNT
     }
 }

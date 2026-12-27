@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.ImageView
-import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
@@ -21,7 +20,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.LaunchableApp
-import com.fengshen.assistant.core.MAX_SHORTCUT_COUNT
 import com.fengshen.assistant.core.ShortcutItem
 import com.fengshen.assistant.core.SystemSettingEntry
 import com.fengshen.assistant.core.applyAppThemeSystemBars
@@ -272,10 +270,6 @@ class ShortcutManagerActivity : AppCompatActivity() {
                 binding.root.setOnClickListener {
                     if (isAdded) {
                         viewModel.removeShortcut(row.item)
-                        return@setOnClickListener
-                    }
-                    if (shortcuts.size >= MAX_SHORTCUT_COUNT) {
-                        Toast.makeText(this@ShortcutManagerActivity, R.string.shortcut_max_reached, Toast.LENGTH_SHORT).show()
                         return@setOnClickListener
                     }
                     viewModel.addShortcut(row.item)
