@@ -13,9 +13,8 @@ data class FloatBallSettingsUiState(
     val floatBallSizeDp: Int = DEFAULT_FLOAT_BALL_SIZE_DP,
 )
 
-/** 悬浮球页一次性事件：授权跳转、打开快捷菜单管理、Toast */
+/** 悬浮球页一次性事件：打开快捷菜单管理、Toast */
 sealed interface FloatBallSettingsEvent {
-    data object RequestOverlayPermission : FloatBallSettingsEvent
     data object OpenShortcutManager : FloatBallSettingsEvent
     data class ShowMessage(@param:StringRes val messageRes: Int) : FloatBallSettingsEvent
 }

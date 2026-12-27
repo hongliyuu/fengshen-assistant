@@ -21,18 +21,15 @@ import kotlinx.coroutines.launch
 /**
  * 悬浮球功能页状态持有者，遵循单向数据流。
  *
- * 权限流程：未授权点开关时记录待开启并跳系统授权页，返回后自动续做。
+ * 权限流程：25107 无对应系统设置页，开启时缺失权限直接走本机 ADB 自动授予。
  * 服务启停边界：这里只写入设置并在启用时启动服务；关闭由服务监听设置后自行停止。
  */
 class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as AssistantApp
     private val settingsStore = app.graph.settingsStore
 
-    // 权限不是 DataStore 数据，进入页面和从系统页返回时都要主动刷新
+    // 权限不是 DataStore 数据，进入页面和回到页面时都要主动刷新
     private val permissionGranted = MutableStateFlow(PermissionFlow.canDrawOverlays(application))
-
-    // 只有“用户点开关要求开启”才置位；单纯跳转授权页不会触发自动开启
-    private val pendingFloatBallEnable = MutableStateFlow(false)
 
     private val _events = MutableSharedFlow<FloatBallSettingsEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<FloatBallSettingsEvent> = _events
@@ -64,52 +61,36 @@ class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(ap
         ),
     )
 
-    /**
-     * 从系统授权页返回时刷新权限。
-     * 有待开启操作时按授权结果续做；否则只要设置仍开启且权限有效就补启服务，
-     * 修复重装、强停或服务被回收后悬浮球消失的问题。
-     */
+    /** 回到页面时刷新权限；设置仍开启且权限有效时补启服务，修复重装、强停或回收后球消失 */
     fun onScreenResumed() {
         val granted = PermissionFlow.canDrawOverlays(getApplication())
         permissionGranted.value = granted
-        if (pendingFloatBallEnable.value) {
-            pendingFloatBallEnable.value = false
-            if (granted) {
-                viewModelScope.launch { enableFloatBall() }
-            } else {
-                _events.tryEmit(FloatBallSettingsEvent.ShowMessage(R.string.overlay_permission_denied))
-            }
-            return
-        }
-        if (granted) {
-            viewModelScope.launch {
-                if (settingsStore.floatBallEnabled.first()) {
-                    AssistantService.start(getApplication())
-                }
+        if (!granted) return
+        viewModelScope.launch {
+            if (settingsStore.floatBallEnabled.first()) {
+                AssistantService.start(getApplication())
             }
         }
     }
 
-    /** 关闭直接写设置；开启前校验悬浮窗权限，未授权时等授权返回后续做 */
+    /** 关闭直接写设置；开启前自动补齐悬浮窗与无障碍，悬浮窗授权失败则保持关闭 */
     fun onFloatBallToggled(checked: Boolean) {
         viewModelScope.launch {
             if (!checked) {
-                pendingFloatBallEnable.value = false
                 settingsStore.setFloatBallEnabled(false)
                 return@launch
             }
-            if (!PermissionFlow.canDrawOverlays(getApplication())) {
-                permissionGranted.value = false
-                pendingFloatBallEnable.value = true
-                _events.emit(FloatBallSettingsEvent.RequestOverlayPermission)
+            val result = PermissionFlow.ensureFloatBallPermissions(getApplication())
+            permissionGranted.value = result.overlayGranted
+            if (!result.overlayGranted) {
+                _events.emit(FloatBallSettingsEvent.ShowMessage(R.string.overlay_permission_grant_failed))
                 return@launch
+            }
+            if (!result.accessibilityGranted) {
+                _events.tryEmit(FloatBallSettingsEvent.ShowMessage(R.string.accessibility_permission_grant_failed))
             }
             enableFloatBall()
         }
-    }
-
-    fun onOverlayPermissionRequested() {
-        _events.tryEmit(FloatBallSettingsEvent.RequestOverlayPermission)
     }
 
     fun onShortcutManagerRequested() {

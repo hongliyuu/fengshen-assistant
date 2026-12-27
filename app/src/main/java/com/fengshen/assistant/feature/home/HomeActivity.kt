@@ -5,18 +5,25 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
+import com.fengshen.assistant.app.AssistantApp
+import com.fengshen.assistant.app.AssistantService
+import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityHomeBinding
 import com.fengshen.assistant.databinding.ItemHomeTileBinding
 import com.fengshen.assistant.feature.floatball.FloatBallSettingsActivity
 import com.fengshen.assistant.feature.settings.SettingsActivity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * 首页功能宫格：每个格子是一个独立功能模块，点击进入对应内容页。
@@ -83,6 +90,33 @@ class HomeActivity : AppCompatActivity() {
         if (needsRebindOnStart) {
             needsRebindOnStart = false
             bindContent()
+        }
+        ensureFloatBallOnLaunch()
+    }
+
+    /** 首次安装默认开启悬浮球：启动时补权限并直接拉起服务，不需要用户再点开关 */
+    private fun ensureFloatBallOnLaunch() {
+        val app = application as AssistantApp
+        lifecycleScope.launch {
+            if (!app.graph.settingsStore.floatBallEnabled.first()) return@launch
+            val result = PermissionFlow.ensureFloatBallPermissions(this@HomeActivity)
+            if (!result.overlayGranted) {
+                app.graph.settingsStore.setFloatBallEnabled(false)
+                Toast.makeText(
+                    this@HomeActivity,
+                    R.string.overlay_permission_grant_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                return@launch
+            }
+            if (!result.accessibilityGranted) {
+                Toast.makeText(
+                    this@HomeActivity,
+                    R.string.accessibility_permission_grant_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            AssistantService.start(applicationContext)
         }
     }
 

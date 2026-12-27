@@ -51,7 +51,7 @@ class FloatBallSettingsActivity : AppCompatActivity() {
             rowDescription.text = getString(R.string.float_ball_subtitle)
             rowSwitch.setOnCheckedChangeListener { _, checked ->
                 if (suppressSwitchCallback) return@setOnCheckedChangeListener
-                // 未授权时先回弹视觉开关；由 ViewModel 记录 pending 并发出跳授权事件
+                // 未授权时先回弹视觉开关；ViewModel 会尝试本机 ADB 自授权，成功后由状态回流开启
                 if (checked && !viewModel.uiState.value.overlayPermissionGranted) {
                     suppressSwitchCallback = true
                     rowSwitch.isChecked = false
@@ -89,9 +89,6 @@ class FloatBallSettingsActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.events.collect { event ->
                     when (event) {
-                        FloatBallSettingsEvent.RequestOverlayPermission -> {
-                            Toast.makeText(this@FloatBallSettingsActivity, R.string.overlay_permission_denied, Toast.LENGTH_SHORT).show()
-                        }
                         FloatBallSettingsEvent.OpenShortcutManager -> {
                             startActivity(Intent(this@FloatBallSettingsActivity, ShortcutManagerActivity::class.java))
                         }

@@ -33,13 +33,13 @@ class SettingsStore(private val context: Context) {
     private val appThemeKey = stringPreferencesKey("app_theme")
     private val shortcutItemsKey = stringPreferencesKey("shortcut_items")
 
-    // 首次启动没有值时默认关闭，避免未配置就弹悬浮球
+    // 首次安装默认开启悬浮球，缺少权限时由应用启动流程自动授予
     val floatBallEnabled: Flow<Boolean> = context.assistantDataStore.data
         // 文件损坏时回退空配置，而不是让整个设置页和服务崩溃
         .catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
-        .map { prefs -> prefs[floatBallEnabledKey] ?: false }
+        .map { prefs -> prefs[floatBallEnabledKey] ?: true }
 
     // x/y 必须成对存在；任一缺失都视为没有历史位置，由窗口回退默认位置
     val floatBallPosition: Flow<FloatBallPosition?> = context.assistantDataStore.data

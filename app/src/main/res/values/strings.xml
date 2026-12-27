@@ -9,7 +9,8 @@
     <string name="section_appearance">外观</string>
     <string name="float_ball_title">悬浮球</string>
     <string name="float_ball_subtitle">单击展开菜单，拖动可移动</string>
-    <string name="overlay_permission_denied">未授予悬浮窗权限，悬浮球未开启</string>
+    <string name="overlay_permission_grant_failed">无法自动获取悬浮窗权限，请确认车机 ADB 5555 已开启</string>
+    <string name="accessibility_permission_grant_failed">无法自动开启无障碍服务，返回键暂不可用</string>
     <string name="accessibility_service_label">风神助手</string>
     <string name="accessibility_service_description">用于执行菜单快捷操作，不读取屏幕内容</string>
     <string name="accessibility_required">请先开启风神助手的无障碍服务</string>

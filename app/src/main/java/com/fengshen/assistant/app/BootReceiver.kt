@@ -11,8 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 开机自启入口：只有至少一个模块已启用时才启动前台服务，
- * 避免安装后未配置就拉起常驻通知。
+ * 开机自启入口：悬浮球默认开启，开机时只要模块已启用就拉起前台服务。
  *
  * 注意：新装或恢复出厂后应用处于 stopped 状态，
  * 用户未手动打开过一次前系统不会投递 BOOT_COMPLETED。
