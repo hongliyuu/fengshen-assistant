@@ -38,7 +38,7 @@ class FloatBallMenu(
     private val onGoBack: () -> Unit,
 ) {
     private val appContext = context
-    private var darkTheme = true
+    private var darkTheme = false
 
     // Service 的资源配置不会自动跟随 AppCompat 主题切换，打开菜单时按用户配置重建主题上下文
     private var themedContext: Context = buildThemedContext(darkTheme)

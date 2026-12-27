@@ -68,7 +68,7 @@ class SettingsStore(private val context: Context) {
             coerceFloatBallSize(prefs[floatBallSizeKey] ?: DEFAULT_FLOAT_BALL_SIZE_DP)
         }
 
-    /** 应用主题，不再读取系统配置；旧数据没有该键时默认深色 */
+    /** 应用主题，不再读取系统配置；旧数据没有该键时默认浅色 */
     val appTheme: Flow<AppTheme> = context.assistantDataStore.data
         .catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error

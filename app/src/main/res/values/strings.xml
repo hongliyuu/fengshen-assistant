@@ -7,17 +7,9 @@
     <string name="notification_text">后台服务运行中</string>
 
     <string name="section_appearance">外观</string>
-    <string name="section_permissions">权限与后台</string>
     <string name="float_ball_title">悬浮球</string>
     <string name="float_ball_subtitle">单击展开菜单，拖动可移动</string>
-    <string name="overlay_permission_title">悬浮窗权限</string>
-    <string name="permission_granted">已授权</string>
-    <string name="permission_not_granted">未授权，点击前往开启</string>
     <string name="overlay_permission_denied">未授予悬浮窗权限，悬浮球未开启</string>
-
-    <string name="accessibility_permission_title">无障碍服务</string>
-    <string name="accessibility_permission_enabled">已开启</string>
-    <string name="accessibility_permission_disabled">未开启</string>
     <string name="accessibility_service_label">风神助手</string>
     <string name="accessibility_service_description">用于执行菜单快捷操作，不读取屏幕内容</string>
     <string name="accessibility_required">请先开启风神助手的无障碍服务</string>

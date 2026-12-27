@@ -12,14 +12,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.AppTheme
-import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivitySettingsBinding
 import kotlinx.coroutines.launch
 
 /**
- * 应用级设置页：只负责主题和全局权限入口。
- * 权限判断、DataStore 写入和系统页跳转分别由 ViewModel、设置存储和事件完成。
+ * 应用级设置页：只负责全局主题。
+ * 悬浮球等模块权限在开启对应功能时自动处理，不再在设置页单独放入口。
  */
 class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
@@ -28,7 +27,6 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         inflateContent()
-        collectEvents()
         collectState()
     }
 
@@ -45,7 +43,6 @@ class SettingsActivity : AppCompatActivity() {
         applyAppThemeSystemBars()
 
         binding.backButton.setOnClickListener { finish() }
-        bindRows()
         bindThemeControls()
     }
 
@@ -57,24 +54,6 @@ class SettingsActivity : AppCompatActivity() {
     override fun onStop() {
         (application as AssistantApp).graph.onAppPageStopped()
         super.onStop()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        viewModel.onScreenResumed()
-    }
-
-    private fun bindRows() {
-        with(binding.rowOverlayPermission) {
-            icon.setImageResource(R.drawable.ic_setting_overlay)
-            rowTitle.text = getString(R.string.overlay_permission_title)
-            root.setOnClickListener { viewModel.onOverlayPermissionRequested() }
-        }
-        with(binding.rowAccessibility) {
-            icon.setImageResource(R.drawable.ic_setting_accessibility)
-            rowTitle.text = getString(R.string.accessibility_permission_title)
-            root.setOnClickListener { viewModel.onAccessibilityPermissionRequested() }
-        }
     }
 
     private fun bindThemeControls() {
@@ -101,23 +80,6 @@ class SettingsActivity : AppCompatActivity() {
         bindThemeSelection(theme)
     }
 
-    private fun collectEvents() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.events.collect { event ->
-                    when (event) {
-                        SettingsEvent.RequestOverlayPermission -> {
-                            startActivity(PermissionFlow.overlaySettingsIntent(this@SettingsActivity))
-                        }
-                        SettingsEvent.RequestAccessibilityPermission -> {
-                            startActivity(PermissionFlow.accessibilitySettingsIntent())
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private fun collectState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -127,20 +89,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun renderState(state: SettingsUiState) {
-        binding.rowOverlayPermission.rowStatus.text = getString(
-            if (state.overlayPermissionGranted) {
-                R.string.permission_granted
-            } else {
-                R.string.permission_not_granted
-            },
-        )
-        binding.rowAccessibility.rowStatus.text = getString(
-            if (state.accessibilityEnabled) {
-                R.string.accessibility_permission_enabled
-            } else {
-                R.string.accessibility_permission_disabled
-            },
-        )
         bindThemeSelection(state.appTheme)
     }
 

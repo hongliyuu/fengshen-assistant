@@ -7,6 +7,6 @@ enum class AppTheme(val storageKey: String) {
 
     companion object {
         fun fromKey(key: String?): AppTheme =
-            entries.firstOrNull { it.storageKey == key } ?: DARK
+            entries.firstOrNull { it.storageKey == key } ?: LIGHT
     }
 }
