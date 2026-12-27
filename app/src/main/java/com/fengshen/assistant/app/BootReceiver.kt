@@ -26,7 +26,9 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 // Android 11 上 BOOT_COMPLETED 是后台启动前台服务的豁免场景
-                if (app.graph.modules.any { it.enabled.first() }) {
+                if (app.graph.settingsStore.selfBootStartEnabled.first() &&
+                    app.graph.modules.any { it.enabled.first() }
+                ) {
                     AssistantService.start(appContext)
                 }
             } catch (error: Exception) {

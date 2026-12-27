@@ -91,24 +91,6 @@ class AppDetailActivity : AppCompatActivity() {
     }
 
     private fun bindListeners() {
-        binding.rowBootStart.rowSwitch.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
-            viewModel.onBootStartToggled(checked)
-        }
-        binding.rowOverlay.rowSwitch.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
-            viewModel.onOverlayToggled(checked)
-        }
-        binding.rowBackground.rowSwitch.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
-            viewModel.onBackgroundToggled(checked)
-        }
-        binding.rowDeviceIdle.rowSwitch.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
-            viewModel.onDeviceIdleToggled(checked)
-        }
-        binding.rowAccessibility.rowSwitch.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
-            viewModel.onAccessibilityToggled(checked)
-        }
-        binding.rowIpo.rowSwitch.setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
-            viewModel.onIpoToggled(checked)
-        }
         bindRowClick(binding.rowBootStart)
         bindRowClick(binding.rowOverlay)
         bindRowClick(binding.rowBackground)
@@ -201,6 +183,7 @@ class AppDetailActivity : AppCompatActivity() {
             binding.rowBootStart,
             state.bootStartEnabled,
             canPermission && state.hasBootReceiver,
+            viewModel::onBootStartToggled,
         )
         binding.rowBootStart.rowDescription.setText(
             if (state.hasBootReceiver) {
@@ -209,13 +192,14 @@ class AppDetailActivity : AppCompatActivity() {
                 R.string.app_detail_permission_boot_start_unavailable
             },
         )
-        bindSwitch(binding.rowOverlay, state.overlayAllowed, canPermission)
-        bindSwitch(binding.rowBackground, state.backgroundAllowed, canPermission)
-        bindSwitch(binding.rowDeviceIdle, state.deviceIdleWhitelisted, canPermission)
+        bindSwitch(binding.rowOverlay, state.overlayAllowed, canPermission, viewModel::onOverlayToggled)
+        bindSwitch(binding.rowBackground, state.backgroundAllowed, canPermission, viewModel::onBackgroundToggled)
+        bindSwitch(binding.rowDeviceIdle, state.deviceIdleWhitelisted, canPermission, viewModel::onDeviceIdleToggled)
         bindSwitch(
             binding.rowAccessibility,
             state.accessibilityEnabled,
             canPermission && state.hasAccessibilityService,
+            viewModel::onAccessibilityToggled,
         )
         binding.rowAccessibility.rowDescription.setText(
             if (state.hasAccessibilityService) {
@@ -224,10 +208,20 @@ class AppDetailActivity : AppCompatActivity() {
                 R.string.app_detail_permission_accessibility_unavailable
             },
         )
-        bindSwitch(binding.rowIpo, state.ipoWhitelisted, state.adbAvailable && !state.isCoreSystem && !state.saving)
+        bindSwitch(
+            binding.rowIpo,
+            state.ipoWhitelisted,
+            state.adbAvailable && !state.isCoreSystem && !state.saving,
+            viewModel::onIpoToggled,
+        )
     }
 
-    private fun bindSwitch(row: ItemSettingToggleBinding, checked: Boolean, enabled: Boolean) {
+    private fun bindSwitch(
+        row: ItemSettingToggleBinding,
+        checked: Boolean,
+        enabled: Boolean,
+        onCheckedChange: (Boolean) -> Unit,
+    ) {
         val contentAlpha = if (enabled) 1f else 0.5f
         row.rowSwitch.setOnCheckedChangeListener(null)
         row.rowSwitch.isChecked = checked
@@ -236,6 +230,9 @@ class AppDetailActivity : AppCompatActivity() {
         row.icon.alpha = contentAlpha
         row.rowTitle.alpha = contentAlpha
         row.rowDescription.alpha = contentAlpha
+        row.rowSwitch.setOnCheckedChangeListener { _: CompoundButton, isChecked: Boolean ->
+            onCheckedChange(isChecked)
+        }
     }
 
     private fun confirm(

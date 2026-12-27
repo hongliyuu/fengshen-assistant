@@ -26,6 +26,7 @@ data class FloatBallPosition(val x: Int, val y: Int)
  */
 class SettingsStore(private val context: Context) {
     private val floatBallEnabledKey = booleanPreferencesKey("float_ball_enabled")
+    private val selfBootStartEnabledKey = booleanPreferencesKey("self_boot_start_enabled")
     private val floatBallXKey = intPreferencesKey("float_ball_x")
     private val floatBallYKey = intPreferencesKey("float_ball_y")
     private val floatBallStyleKey = stringPreferencesKey("float_ball_style")
@@ -40,6 +41,13 @@ class SettingsStore(private val context: Context) {
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
         .map { prefs -> prefs[floatBallEnabledKey] ?: true }
+
+    /** 风神助手自身开机自启开关，默认开启；由 BootReceiver 读取，避免切换组件导致进程被系统杀死 */
+    val selfBootStartEnabled: Flow<Boolean> = context.assistantDataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { prefs -> prefs[selfBootStartEnabledKey] ?: true }
 
     // x/y 必须成对存在；任一缺失都视为没有历史位置，由窗口回退默认位置
     val floatBallPosition: Flow<FloatBallPosition?> = context.assistantDataStore.data
@@ -86,6 +94,12 @@ class SettingsStore(private val context: Context) {
     suspend fun setFloatBallEnabled(enabled: Boolean) {
         context.assistantDataStore.edit { prefs ->
             prefs[floatBallEnabledKey] = enabled
+        }
+    }
+
+    suspend fun setSelfBootStartEnabled(enabled: Boolean) {
+        context.assistantDataStore.edit { prefs ->
+            prefs[selfBootStartEnabledKey] = enabled
         }
     }
 

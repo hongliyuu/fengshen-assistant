@@ -10,6 +10,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.R
+import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.IpoWhitelist
 import com.fengshen.assistant.core.LocalAdb
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -180,7 +182,7 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun runOperation(
         @StringRes successMessageRes: Int? = null,
-        block: () -> Boolean,
+        block: suspend () -> Boolean,
     ) {
         val state = _uiState.value
         if (state.saving) return
@@ -194,7 +196,13 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         }
         _uiState.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val success = withContext(Dispatchers.IO) { runCatching(block).getOrDefault(false) }
+            val success = withContext(Dispatchers.IO) {
+                try {
+                    block()
+                } catch (_: Throwable) {
+                    false
+                }
+            }
             _uiState.update { it.copy(saving = false) }
             if (success) {
                 if (successMessageRes != null) {
@@ -210,7 +218,7 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private fun loadLocalInfo(packageName: String): LocalInfo {
+    private suspend fun loadLocalInfo(packageName: String): LocalInfo {
         val context = getApplication<Application>()
         val pm = context.packageManager
         val appInfo = runCatching { pm.getApplicationInfo(packageName, 0) }.getOrNull()
@@ -227,6 +235,13 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         val hasAccessibilityService = accessibilityComponents(packageName).isNotEmpty()
         val bootReceivers = bootReceiverComponents(packageName)
         val hasBootReceiver = bootReceivers.isNotEmpty()
+        val bootStartEnabled = when {
+            !hasBootReceiver -> false
+            packageName == context.packageName -> {
+                getApplication<AssistantApp>().graph.settingsStore.selfBootStartEnabled.first()
+            }
+            else -> bootReceivers.all { it.enabled }
+        }
         return LocalInfo(
             label = label,
             icon = icon,
@@ -234,7 +249,7 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
             isSystem = isSystem,
             isCoreSystem = isCoreSystem,
             hasBootReceiver = hasBootReceiver,
-            bootStartEnabled = hasBootReceiver && bootReceivers.all { it.enabled },
+            bootStartEnabled = bootStartEnabled,
             hasAccessibilityService = hasAccessibilityService,
         )
     }
@@ -347,7 +362,13 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /** 通过系统组件开关控制应用自身的开机广播接收器，不代替应用启动 */
-    private fun setBootStartForPackage(packageName: String, enable: Boolean): Boolean {
+    private suspend fun setBootStartForPackage(packageName: String, enable: Boolean): Boolean {
+        val app = getApplication<Application>()
+        if (packageName == app.packageName) {
+            val store = getApplication<AssistantApp>().graph.settingsStore
+            store.setSelfBootStartEnabled(enable)
+            return store.selfBootStartEnabled.first() == enable
+        }
         val receivers = bootReceiverComponents(packageName)
         if (receivers.isEmpty()) return false
         receivers.forEach { receiver ->
