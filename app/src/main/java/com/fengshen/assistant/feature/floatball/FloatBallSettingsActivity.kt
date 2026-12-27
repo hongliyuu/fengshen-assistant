@@ -9,9 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.fengshen.assistant.R
-import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.FloatBallStyle
-import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityFloatBallSettingsBinding
 import com.fengshen.assistant.feature.shortcuts.ShortcutManagerActivity
@@ -39,16 +37,6 @@ class FloatBallSettingsActivity : AppCompatActivity() {
         bindStyleOptions()
         collectEvents()
         collectState()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        (application as AssistantApp).graph.onAppPageStarted()
-    }
-
-    override fun onStop() {
-        (application as AssistantApp).graph.onAppPageStopped()
-        super.onStop()
     }
 
     override fun onResume() {
@@ -102,7 +90,7 @@ class FloatBallSettingsActivity : AppCompatActivity() {
                 viewModel.events.collect { event ->
                     when (event) {
                         FloatBallSettingsEvent.RequestOverlayPermission -> {
-                            startActivity(PermissionFlow.overlaySettingsIntent(this@FloatBallSettingsActivity))
+                            Toast.makeText(this@FloatBallSettingsActivity, R.string.overlay_permission_denied, Toast.LENGTH_SHORT).show()
                         }
                         FloatBallSettingsEvent.OpenShortcutManager -> {
                             startActivity(Intent(this@FloatBallSettingsActivity, ShortcutManagerActivity::class.java))

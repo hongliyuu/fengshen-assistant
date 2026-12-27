@@ -1,5 +1,6 @@
 package com.fengshen.assistant.feature.floatball
 
+import android.animation.ValueAnimator
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -11,9 +12,11 @@ import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -34,7 +37,6 @@ import com.fengshen.assistant.databinding.ItemMenuTileBinding
  */
 class FloatBallMenu(
     context: Context,
-    private val onDismiss: () -> Unit,
     private val onOpenShortcut: (ShortcutItem) -> Unit,
     private val onOpenSettings: () -> Unit,
     private val onGoHome: () -> Unit,
@@ -88,6 +90,7 @@ class FloatBallMenu(
         val overlay = FrameLayout(themedContext).apply {
             setBackgroundColor(ContextCompat.getColor(themedContext, R.color.scrim))
             isClickable = true
+            alpha = 0f
             setOnClickListener { hide() }
         }
         // 面板自身消费点击，只有点面板外空白才触发外层关闭
@@ -95,8 +98,11 @@ class FloatBallMenu(
         menuBinding.root.setOnClickListener { }
         // addView 会覆盖根布局自身声明的宽度，这里显式指定面板宽度，避免三列格子被压缩到文字截断
         val panelWidth = themedContext.resources.getDimensionPixelSize(R.dimen.menu_panel_width)
+        val panel = menuBinding.root
+        panel.scaleX = PANEL_OPEN_SCALE
+        panel.scaleY = PANEL_OPEN_SCALE
         overlay.addView(
-            menuBinding.root,
+            panel,
             FrameLayout.LayoutParams(
                 panelWidth,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -123,18 +129,50 @@ class FloatBallMenu(
         scrim = overlay
         binding = menuBinding
         renderMain()
+        panel.post {
+            if (scrim !== overlay) return@post
+            val decelerate = DecelerateInterpolator()
+            panel.scaleX = PANEL_OPEN_SCALE
+            panel.scaleY = PANEL_OPEN_SCALE
+            panel.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(OPEN_DURATION_MS)
+                .setInterpolator(decelerate)
+                .start()
+            overlay.animate()
+                .alpha(1f)
+                .setDuration(OPEN_DURATION_MS)
+                .setInterpolator(decelerate)
+                .start()
+        }
         return true
     }
 
-    /** 移除遮罩窗口并通知窗口恢复悬浮球；失败只记录日志，不影响模块关闭流程 */
+    /** 菜单关闭先淡出再移除窗口；球由窗口层保持显示，无需恢复可见状态 */
     fun hide() {
         val current = scrim ?: return
+        val currentBinding = binding
         scrim = null
         binding = null
         pagerAdapter = null
-        runCatching { windowManager.removeView(current) }
-            .onFailure { Log.w(TAG, "hide float menu failed", it) }
-        onDismiss()
+        currentBinding?.root?.animate()?.cancel()
+        current.animate().cancel()
+        currentBinding?.root?.let { panel ->
+            panel.animate()
+                .scaleX(PANEL_CLOSE_SCALE)
+                .scaleY(PANEL_CLOSE_SCALE)
+                .setDuration(CLOSE_DURATION_MS)
+                .start()
+        }
+        current.animate()
+            .alpha(0f)
+            .setDuration(CLOSE_DURATION_MS)
+            .withEndAction {
+                runCatching { windowManager.removeView(current) }
+                    .onFailure { Log.w(TAG, "hide float menu failed", it) }
+            }
+            .start()
     }
 
     private fun setupShortcutPager(menuBinding: ItemFloatMenuBinding) {
@@ -152,6 +190,7 @@ class FloatBallMenu(
             tileIcon.setImageResource(R.drawable.ic_menu_settings)
             tintIcon(tileIcon, R.color.text_primary)
             tileLabel.setText(R.string.menu_dock_settings)
+            bindPressFeedback(root)
             root.setOnClickListener {
                 // 先启动目标再关菜单，保证此时仍有悬浮窗在前台，安卓 11 不拦截后台启动 Activity
                 onOpenSettings()
@@ -162,6 +201,7 @@ class FloatBallMenu(
             tileIcon.setImageResource(R.drawable.ic_menu_home)
             tintIcon(tileIcon, R.color.text_primary)
             tileLabel.setText(R.string.menu_dock_home)
+            bindPressFeedback(root)
             root.setOnClickListener {
                 onGoHome()
                 hide()
@@ -171,11 +211,44 @@ class FloatBallMenu(
             tileIcon.setImageResource(R.drawable.ic_menu_back)
             tintIcon(tileIcon, R.color.text_primary)
             tileLabel.setText(R.string.menu_dock_back)
+            bindPressFeedback(root)
             root.setOnClickListener {
                 // 返回是发给下层应用的，先移除当前遮罩再注入返回键
                 hide()
                 onGoBack()
             }
+        }
+    }
+
+    /** 所有菜单格子统一按压反馈：圆角高亮从中心整体淡入，不随触点位置扩散也不缩放 */
+    private fun bindPressFeedback(view: View) {
+        val feedback = ContextCompat.getDrawable(themedContext, R.drawable.bg_menu_tile_feedback)?.mutate()
+            ?: return
+        view.foreground = feedback
+        feedback.alpha = 0
+        var animator: ValueAnimator? = null
+        view.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    animator?.cancel()
+                    animator = ValueAnimator.ofInt(feedback.alpha, PRESS_FEEDBACK_ALPHA).apply {
+                        duration = PRESS_FADE_IN_MS
+                        addUpdateListener { feedback.alpha = animatedValue as Int }
+                        start()
+                    }
+                }
+
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> {
+                    animator?.cancel()
+                    animator = ValueAnimator.ofInt(feedback.alpha, 0).apply {
+                        duration = PRESS_FADE_OUT_MS
+                        addUpdateListener { feedback.alpha = animatedValue as Int }
+                        start()
+                    }
+                }
+            }
+            false
         }
     }
 
@@ -294,6 +367,7 @@ class FloatBallMenu(
                 }
                 for (column in 0 until COLUMN_COUNT) {
                     val tile = ItemMenuTileBinding.inflate(inflater, row, false)
+                    bindPressFeedback(tile.root)
                     row.addView(tile.root)
                     tiles.add(tile)
                 }
@@ -348,5 +422,12 @@ class FloatBallMenu(
         const val COLUMN_COUNT = 3
         const val ROW_COUNT = 3
         const val ITEMS_PER_PAGE = COLUMN_COUNT * ROW_COUNT
+        const val PRESS_FEEDBACK_ALPHA = 160
+        const val PRESS_FADE_IN_MS = 90L
+        const val PRESS_FADE_OUT_MS = 140L
+        const val OPEN_DURATION_MS = 180L
+        const val CLOSE_DURATION_MS = 120L
+        const val PANEL_OPEN_SCALE = 0.92f
+        const val PANEL_CLOSE_SCALE = 0.96f
     }
 }

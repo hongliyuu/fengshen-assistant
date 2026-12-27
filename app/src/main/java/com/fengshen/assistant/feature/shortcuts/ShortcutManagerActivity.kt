@@ -18,7 +18,6 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
-import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.LaunchableApp
 import com.fengshen.assistant.core.ShortcutItem
 import com.fengshen.assistant.core.SystemSettingEntry
@@ -83,17 +82,6 @@ class ShortcutManagerActivity : AppCompatActivity() {
             }
         }
         render()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        // 管理页属于风神助手自身页面，前台期间同样隐藏悬浮球
-        (application as AssistantApp).graph.onAppPageStarted()
-    }
-
-    override fun onStop() {
-        (application as AssistantApp).graph.onAppPageStopped()
-        super.onStop()
     }
 
     private fun render() {

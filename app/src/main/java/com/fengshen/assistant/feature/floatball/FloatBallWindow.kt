@@ -53,7 +53,6 @@ class FloatBallWindow(
 
     private val menu = FloatBallMenu(
         context = context,
-        onDismiss = { view?.visibility = View.VISIBLE },
         onOpenShortcut = { item -> openShortcut(item) },
         onOpenSettings = { openSettings() },
         onGoHome = { goHome() },
@@ -135,7 +134,7 @@ class FloatBallWindow(
             .onFailure { Log.w(TAG, "add float ball failed", it) }
     }
 
-    /** 设置页等自身页面可见时先关菜单再移除球，避免窗口残留遮挡页面 */
+    /** 模块关闭或服务停止时先关菜单再移除球 */
     fun hide() {
         menu.hide()
         val ball = view ?: return
@@ -241,11 +240,26 @@ class FloatBallWindow(
     }
 
     private fun openMenu(ball: FloatBallView) {
-        if (menu.isShowing) return
-        // 面板打开时隐藏球，避免球压在面板或面板下方设置项上；关闭面板后恢复
-        if (menu.show(screenWidth, screenHeight, bottomInset)) {
-            ball.visibility = View.INVISIBLE
+        if (menu.isShowing) {
+            menu.hide()
+            return
         }
+        if (menu.show(screenWidth, screenHeight, bottomInset)) {
+            // 菜单遮罩后添加会盖住悬浮球，等当前触摸事件结束后把球窗口提到遮罩上方
+            ball.post { bringBallToFront(ball) }
+        }
+    }
+
+    /** 通过移除后重新添加把悬浮球窗口提到菜单遮罩之上，保持菜单打开时球仍完整可见可点 */
+    private fun bringBallToFront(ball: FloatBallView) {
+        val layoutParams = ball.layoutParams as? WindowManager.LayoutParams ?: return
+        val removed = runCatching { windowManager.removeView(ball) }.isSuccess
+        if (!removed) {
+            Log.w(TAG, "remove float ball for reorder failed")
+            return
+        }
+        runCatching { windowManager.addView(ball, layoutParams) }
+            .onFailure { Log.w(TAG, "re-add float ball failed", it) }
     }
 
     private fun snapToEdge(ball: View, layoutParams: WindowManager.LayoutParams) {
@@ -315,16 +329,12 @@ class FloatBallWindow(
             .onFailure { Toast.makeText(context, R.string.shortcut_unavailable, Toast.LENGTH_SHORT).show() }
     }
 
-    /** 返回依赖已开启的无障碍服务；未开启时提示并跳到系统无障碍设置页 */
+    /** 返回依赖已开启的无障碍服务；未开启时只提示，不再跳转不存在的系统设置页 */
     private fun goBack() {
         if (PermissionFlow.isAccessibilityEnabled(context) && AssistantAccessibilityService.performBack()) {
             return
         }
         Toast.makeText(context, R.string.accessibility_required, Toast.LENGTH_SHORT).show()
-        val intent = PermissionFlow.accessibilitySettingsIntent()
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }
-            .onFailure { Log.w(TAG, "open accessibility settings failed") }
     }
 
     private companion object {

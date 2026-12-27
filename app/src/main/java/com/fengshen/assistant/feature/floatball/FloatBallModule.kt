@@ -11,18 +11,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
  * 悬浮球功能模块，负责悬浮球窗口的生命周期、样式、位置和菜单快捷项同步。
- * 自身设置页可见时隐藏球，离开后按保存位置恢复，避免悬浮球压住设置项。
+ * 自身页面在前台也保持显示；只有模块关闭、服务停止或缺少悬浮窗权限时才隐藏。
  */
 class FloatBallModule(
     private val context: Context,
     private val settingsStore: SettingsStore,
-    private val appPageVisible: StateFlow<Boolean>,
 ) : Module {
     override val id: String = "floatball"
     override val enabled: Flow<Boolean> = settingsStore.floatBallEnabled
@@ -64,12 +62,10 @@ class FloatBallModule(
             // 首次显示前先取一次主题和大小，避免菜单以默认主题闪一下
             window.setDarkTheme(settingsStore.appTheme.first() == AppTheme.DARK)
             window.setBallSizeDp(settingsStore.floatBallSize.first())
-            appPageVisible.collect { pageVisible ->
-                if (pageVisible || !PermissionFlow.canDrawOverlays(context)) {
-                    window.hide()
-                } else {
-                    window.show(savedPosition)
-                }
+            if (PermissionFlow.canDrawOverlays(context)) {
+                window.show(savedPosition)
+            } else {
+                window.hide()
             }
         }
     }

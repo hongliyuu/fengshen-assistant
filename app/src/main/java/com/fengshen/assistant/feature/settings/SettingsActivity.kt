@@ -10,7 +10,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.fengshen.assistant.R
-import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.AppTheme
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivitySettingsBinding
@@ -44,16 +43,6 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.backButton.setOnClickListener { finish() }
         bindThemeControls()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        (application as AssistantApp).graph.onAppPageStarted()
-    }
-
-    override fun onStop() {
-        (application as AssistantApp).graph.onAppPageStopped()
-        super.onStop()
     }
 
     private fun bindThemeControls() {

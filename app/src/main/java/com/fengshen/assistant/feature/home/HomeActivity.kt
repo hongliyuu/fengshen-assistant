@@ -12,7 +12,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
-import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityHomeBinding
 import com.fengshen.assistant.databinding.ItemHomeTileBinding
@@ -85,13 +84,6 @@ class HomeActivity : AppCompatActivity() {
             needsRebindOnStart = false
             bindContent()
         }
-        // 首页也属于应用自身页面，前台期间隐藏悬浮球
-        (application as AssistantApp).graph.onAppPageStarted()
-    }
-
-    override fun onStop() {
-        (application as AssistantApp).graph.onAppPageStopped()
-        super.onStop()
     }
 
     private data class HomeTile(

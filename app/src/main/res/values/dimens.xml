@@ -40,6 +40,7 @@
     <dimen name="menu_tile_label_margin">6dp</dimen>
     <dimen name="menu_dock_margin">12dp</dimen>
     <dimen name="menu_divider_height">1dp</dimen>
+    <dimen name="menu_tile_feedback_corner">20dp</dimen>
 
     <!-- 设置页内的快捷菜单管理页 -->
     <dimen name="segment_height">60dp</dimen>
