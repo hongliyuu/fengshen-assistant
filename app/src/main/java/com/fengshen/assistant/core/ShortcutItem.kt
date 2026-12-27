@@ -9,11 +9,8 @@ const val SHORTCUT_COLUMNS = 3
 const val SHORTCUT_ROWS = 3
 const val SHORTCUTS_PER_PAGE = SHORTCUT_COLUMNS * SHORTCUT_ROWS
 
-/**
- * 圆点指示器最多容纳 23 页：面板内容宽 380dp，
- * 选中点 20dp、未选中点 8dp、间距 8dp，20 + (N - 1) * (8 + 8) <= 380 得 N = 23。
- */
-const val MAX_SHORTCUT_PAGES = 23
+/** 快捷菜单最多 10 页：圆点行可完整显示，避免页数过多 */
+const val MAX_SHORTCUT_PAGES = 10
 const val MAX_SHORTCUT_COUNT = MAX_SHORTCUT_PAGES * SHORTCUTS_PER_PAGE
 
 /**
