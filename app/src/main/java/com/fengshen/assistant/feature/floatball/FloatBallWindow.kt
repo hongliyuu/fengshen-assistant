@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -51,6 +52,7 @@ class FloatBallWindow(
     private var style = FloatBallStyle.IOS
     private var screenWidth = 0
     private var screenHeight = 0
+    private var lastMenuToggleAt = 0L
 
     private val menu = FloatBallMenu(
         context = context,
@@ -59,6 +61,12 @@ class FloatBallWindow(
         onGoHome = { goHome() },
         onGoBack = { goBack() },
     )
+
+    init {
+        AssistantAccessibilityService.setExternalWindowChangedListener {
+            if (menu.isShowing) menu.hide()
+        }
+    }
 
     /** 样式变化可能发生在悬浮球显示前后，先记录，创建视图时再应用 */
     fun setStyle(style: FloatBallStyle) {
@@ -121,6 +129,8 @@ class FloatBallWindow(
         }
         val initialY = savedPosition?.y?.coerceIn(topInset, maxY) ?: defaultY
 
+        // 先挂载常驻菜单遮罩，再把悬浮球加在它上层，后续开关菜单无需移除重加悬浮球
+        menu.attach(screenHeight, bottomInset)
         // 不抢焦点，避免影响原车交互；LAYOUT_IN_SCREEN 保证坐标按整屏计算
         val layoutParams = WindowManager.LayoutParams(
             ballSizePx,
@@ -141,12 +151,16 @@ class FloatBallWindow(
         applyDrag(ball, layoutParams)
         runCatching { windowManager.addView(ball, layoutParams) }
             .onSuccess { view = ball }
-            .onFailure { Log.w(TAG, "add float ball failed", it) }
+            .onFailure {
+                menu.detach()
+                Log.w(TAG, "add float ball failed", it)
+            }
     }
 
-    /** 模块关闭或服务停止时先关菜单再移除球 */
+    /** 模块关闭或服务停止时先关菜单再移除遮罩与悬浮球 */
     fun hide() {
         menu.hide()
+        menu.detach()
         val ball = view ?: return
         view = null
         runCatching { windowManager.removeView(ball) }
@@ -216,7 +230,7 @@ class FloatBallWindow(
                         dragging = false
                         snapToEdge(target, layoutParams)
                     } else {
-                        openMenu(ball)
+                        openMenu()
                     }
                     true
                 }
@@ -249,27 +263,15 @@ class FloatBallWindow(
         }
     }
 
-    private fun openMenu(ball: FloatBallView) {
+    private fun openMenu() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastMenuToggleAt < MENU_TOGGLE_DEBOUNCE_MS) return
+        lastMenuToggleAt = now
         if (menu.isShowing) {
             menu.hide()
-            return
+        } else {
+            menu.show()
         }
-        if (menu.show(screenWidth, screenHeight, bottomInset)) {
-            // 菜单遮罩后添加会盖住悬浮球，等当前触摸事件结束后把球窗口提到遮罩上方
-            ball.post { bringBallToFront(ball) }
-        }
-    }
-
-    /** 通过移除后重新添加把悬浮球窗口提到菜单遮罩之上，保持菜单打开时球仍完整可见可点 */
-    private fun bringBallToFront(ball: FloatBallView) {
-        val layoutParams = ball.layoutParams as? WindowManager.LayoutParams ?: return
-        val removed = runCatching { windowManager.removeView(ball) }.isSuccess
-        if (!removed) {
-            Log.w(TAG, "remove float ball for reorder failed")
-            return
-        }
-        runCatching { windowManager.addView(ball, layoutParams) }
-            .onFailure { Log.w(TAG, "re-add float ball failed", it) }
     }
 
     private fun snapToEdge(ball: View, layoutParams: WindowManager.LayoutParams) {
@@ -349,5 +351,6 @@ class FloatBallWindow(
 
     private companion object {
         const val TAG = "FloatBallWindow"
+        const val MENU_TOGGLE_DEBOUNCE_MS = 150L
     }
 }

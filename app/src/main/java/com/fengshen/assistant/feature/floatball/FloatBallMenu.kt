@@ -38,6 +38,9 @@ import com.fengshen.assistant.databinding.ItemMenuTileBinding
  * 悬浮球快捷面板。
  * 只负责快捷启动和底部固定设置/主页/返回，顶部放文字描述；
  * 快捷项按 3×3 一页展示，左右滑动翻页；增删统一在“快捷菜单”管理页完成。
+ *
+ * 菜单遮罩在悬浮球之前创建并常驻，关闭时只切为不可触摸和透明，
+ * 不再移除重加窗口，避免悬浮球层级变化和快速点击时的窗口闪烁。
  */
 class FloatBallMenu(
     context: Context,
@@ -53,15 +56,17 @@ class FloatBallMenu(
     private var themedContext: Context = buildThemedContext(darkTheme)
     private var inflater: LayoutInflater = LayoutInflater.from(themedContext)
     private val windowManager = context.getSystemService(WindowManager::class.java)
-    private var scrim: FrameLayout? = null
+    private var overlay: FrameLayout? = null
+    private var windowParams: WindowManager.LayoutParams? = null
     private var binding: ItemFloatMenuBinding? = null
     private var pagerAdapter: ShortcutPagerAdapter? = null
     private var shortcuts: List<ShortcutItem> = emptyList()
     private var pageCount = 0
     private var currentPage = 0
+    private var showing = false
 
     val isShowing: Boolean
-        get() = scrim != null
+        get() = showing
 
     /** 主题由应用设置决定；悬浮窗独立于 Activity，需要手动把深浅色写入资源配置 */
     fun setDarkTheme(dark: Boolean) {
@@ -69,6 +74,7 @@ class FloatBallMenu(
         darkTheme = dark
         themedContext = buildThemedContext(dark)
         inflater = LayoutInflater.from(themedContext)
+        if (overlay != null) rebuildContent()
     }
 
     private fun buildThemedContext(dark: Boolean): Context {
@@ -85,20 +91,144 @@ class FloatBallMenu(
         if (binding != null) renderMain()
     }
 
-    /** 返回是否添加成功；失败时窗口保留悬浮球，避免菜单关了却没球 */
-    fun show(screenWidth: Int, screenHeight: Int, bottomInset: Int): Boolean {
-        if (scrim != null) return true
-
-        val menuBinding = ItemFloatMenuBinding.inflate(inflater)
-        bindDock(menuBinding)
-        setupShortcutPager(menuBinding)
-
-        val overlay = FrameLayout(themedContext).apply {
+    /** 在添加悬浮球窗口之前挂载遮罩，保证悬浮球始终位于遮罩上层，之后只切换触摸标志 */
+    fun attach(screenHeight: Int, bottomInset: Int): Boolean {
+        if (overlay != null) return true
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            (screenHeight - bottomInset).coerceAtLeast(1),
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+        }
+        val view = FrameLayout(themedContext).apply {
             setBackgroundColor(ContextCompat.getColor(themedContext, R.color.scrim))
             isClickable = true
             alpha = 0f
             setOnClickListener { hide() }
+            setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                    hide()
+                    true
+                } else {
+                    false
+                }
+            }
         }
+        val added = runCatching { windowManager.addView(view, params) }
+        if (added.isFailure) {
+            Log.w(TAG, "attach float menu failed", added.exceptionOrNull())
+            return false
+        }
+        overlay = view
+        windowParams = params
+        inflateContent(view)
+        return true
+    }
+
+    /** 服务停止时移除常驻遮罩，下次启动会重新在悬浮球之前创建 */
+    fun detach() {
+        showing = false
+        val current = overlay ?: return
+        current.animate().cancel()
+        binding?.root?.animate()?.cancel()
+        runCatching { windowManager.removeView(current) }
+            .onFailure { Log.w(TAG, "detach float menu failed", it) }
+        overlay = null
+        windowParams = null
+        binding = null
+        pagerAdapter = null
+        pageCount = 0
+        currentPage = 0
+    }
+
+    /** 返回是否显示成功；失败时保留悬浮球，避免菜单关了却没球 */
+    fun show(): Boolean {
+        val current = overlay ?: return false
+        if (showing) return true
+        val params = windowParams ?: return false
+        showing = true
+        currentPage = 0
+        renderMain()
+        current.animate().cancel()
+        val panel = binding?.root
+        panel?.animate()?.cancel()
+        params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        val updated = runCatching { windowManager.updateViewLayout(current, params) }
+        if (updated.isFailure) {
+            Log.w(TAG, "show float menu failed", updated.exceptionOrNull())
+            showing = false
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            return false
+        }
+        // 完全隐藏时从中心缩放淡入；关闭动画未结束就再次打开时从当前状态平滑接续
+        if (current.alpha <= ALPHA_HIDDEN_THRESHOLD) {
+            panel?.scaleX = PANEL_OPEN_SCALE
+            panel?.scaleY = PANEL_OPEN_SCALE
+        }
+        val decelerate = DecelerateInterpolator()
+        panel?.animate()
+            ?.scaleX(1f)
+            ?.scaleY(1f)
+            ?.setDuration(OPEN_DURATION_MS)
+            ?.setInterpolator(decelerate)
+            ?.start()
+        current.animate()
+            .alpha(1f)
+            .setDuration(OPEN_DURATION_MS)
+            .setInterpolator(decelerate)
+            .start()
+        return true
+    }
+
+    /** 关闭时立即释放触摸拦截并淡出，窗口本身保持挂载等待下次复用 */
+    fun hide() {
+        if (!showing) return
+        showing = false
+        val current = overlay ?: return
+        val params = windowParams ?: return
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        runCatching { windowManager.updateViewLayout(current, params) }
+            .onFailure { Log.w(TAG, "hide float menu failed", it) }
+        val panel = binding?.root
+        panel?.animate()?.cancel()
+        current.animate().cancel()
+        val decelerate = DecelerateInterpolator()
+        panel?.animate()
+            ?.scaleX(PANEL_CLOSE_SCALE)
+            ?.scaleY(PANEL_CLOSE_SCALE)
+            ?.setDuration(CLOSE_DURATION_MS)
+            ?.setInterpolator(decelerate)
+            ?.start()
+        current.animate()
+            .alpha(0f)
+            .setDuration(CLOSE_DURATION_MS)
+            .setInterpolator(decelerate)
+            .start()
+    }
+
+    private fun rebuildContent() {
+        val current = overlay ?: return
+        if (showing) hide()
+        val params = windowParams ?: return
+        current.animate().cancel()
+        binding?.root?.animate()?.cancel()
+        current.alpha = 0f
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        runCatching { windowManager.updateViewLayout(current, params) }
+        inflateContent(current)
+    }
+
+    private fun inflateContent(target: FrameLayout) {
+        val menuBinding = ItemFloatMenuBinding.inflate(inflater)
+        bindDock(menuBinding)
+        setupShortcutPager(menuBinding)
         // 面板自身消费点击，只有点面板外空白才触发外层关闭
         menuBinding.root.isClickable = true
         menuBinding.root.setOnClickListener { }
@@ -107,7 +237,9 @@ class FloatBallMenu(
         val panel = menuBinding.root
         panel.scaleX = PANEL_OPEN_SCALE
         panel.scaleY = PANEL_OPEN_SCALE
-        overlay.addView(
+        target.setBackgroundColor(ContextCompat.getColor(themedContext, R.color.scrim))
+        target.removeAllViews()
+        target.addView(
             panel,
             FrameLayout.LayoutParams(
                 panelWidth,
@@ -115,74 +247,8 @@ class FloatBallMenu(
                 Gravity.CENTER,
             ),
         )
-
-        // 遮罩高度排除底部 HvacBar，面板在剩余区域居中，打开菜单时仍能看到原车空调栏
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            (screenHeight - bottomInset).coerceAtLeast(1),
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-        }
-        val added = runCatching { windowManager.addView(overlay, params) }
-        if (added.isFailure) {
-            Log.w(TAG, "show float menu failed", added.exceptionOrNull())
-            return false
-        }
-        scrim = overlay
         binding = menuBinding
-        pageCount = 0
-        currentPage = 0
         renderMain()
-        panel.post {
-            if (scrim !== overlay) return@post
-            val decelerate = DecelerateInterpolator()
-            panel.scaleX = PANEL_OPEN_SCALE
-            panel.scaleY = PANEL_OPEN_SCALE
-            panel.animate()
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(OPEN_DURATION_MS)
-                .setInterpolator(decelerate)
-                .start()
-            overlay.animate()
-                .alpha(1f)
-                .setDuration(OPEN_DURATION_MS)
-                .setInterpolator(decelerate)
-                .start()
-        }
-        return true
-    }
-
-    /** 菜单关闭先淡出再移除窗口；球由窗口层保持显示，无需恢复可见状态 */
-    fun hide() {
-        val current = scrim ?: return
-        val currentBinding = binding
-        scrim = null
-        binding = null
-        pagerAdapter = null
-        pageCount = 0
-        currentPage = 0
-        currentBinding?.root?.animate()?.cancel()
-        current.animate().cancel()
-        currentBinding?.root?.let { panel ->
-            panel.animate()
-                .scaleX(PANEL_CLOSE_SCALE)
-                .scaleY(PANEL_CLOSE_SCALE)
-                .setDuration(CLOSE_DURATION_MS)
-                .start()
-        }
-        current.animate()
-            .alpha(0f)
-            .setDuration(CLOSE_DURATION_MS)
-            .withEndAction {
-                runCatching { windowManager.removeView(current) }
-                    .onFailure { Log.w(TAG, "hide float menu failed", it) }
-            }
-            .start()
     }
 
     private fun setupShortcutPager(menuBinding: ItemFloatMenuBinding) {
@@ -506,5 +572,6 @@ class FloatBallMenu(
         const val CLOSE_DURATION_MS = 120L
         const val PANEL_OPEN_SCALE = 0.92f
         const val PANEL_CLOSE_SCALE = 0.96f
+        const val ALPHA_HIDDEN_THRESHOLD = 0.01f
     }
 }
