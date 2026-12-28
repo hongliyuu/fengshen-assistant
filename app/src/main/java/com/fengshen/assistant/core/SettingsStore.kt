@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,7 @@ class SettingsStore(private val context: Context) {
     private val appThemeKey = stringPreferencesKey("app_theme")
     private val appFontScaleKey = stringPreferencesKey("app_font_scale")
     private val shortcutItemsKey = stringPreferencesKey("shortcut_items")
+    private val lastUpdateCheckAtKey = longPreferencesKey("last_update_check_at")
 
     // 首次安装默认开启悬浮球，缺少权限时由应用启动流程自动授予
     val floatBallEnabled: Flow<Boolean> = context.assistantDataStore.data
@@ -98,6 +100,13 @@ class SettingsStore(private val context: Context) {
         }
         .map { prefs -> ShortcutCodec.decode(prefs[shortcutItemsKey]) }
 
+    /** 上次成功检查更新的时间，用于首页启动静默检查的 24 小时节流 */
+    val lastUpdateCheckAt: Flow<Long> = context.assistantDataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { prefs -> prefs[lastUpdateCheckAtKey] ?: 0L }
+
     /** 写入后由 AssistantService 监听 enabled 流完成实际启停 */
     suspend fun setFloatBallEnabled(enabled: Boolean) {
         context.assistantDataStore.edit { prefs ->
@@ -108,6 +117,12 @@ class SettingsStore(private val context: Context) {
     suspend fun setSelfBootStartEnabled(enabled: Boolean) {
         context.assistantDataStore.edit { prefs ->
             prefs[selfBootStartEnabledKey] = enabled
+        }
+    }
+
+    suspend fun setLastUpdateCheckAt(timestamp: Long) {
+        context.assistantDataStore.edit { prefs ->
+            prefs[lastUpdateCheckAtKey] = timestamp
         }
     }
 

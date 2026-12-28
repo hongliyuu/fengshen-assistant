@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
@@ -11,13 +12,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.fengshen.assistant.R
+import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.AppFontScale
 import com.fengshen.assistant.core.AppFontScaleRuntime
 import com.fengshen.assistant.core.AppTheme
 import com.fengshen.assistant.core.BaseActivity
 import com.fengshen.assistant.core.applyAppThemeSystemBars
+import com.fengshen.assistant.core.update.UpdateCheckException
+import com.fengshen.assistant.core.update.UpdateCheckFailure
+import com.fengshen.assistant.core.update.UpdateManifest
+import com.fengshen.assistant.core.update.UpdateRepository
+import com.fengshen.assistant.core.update.UpdateService
 import com.fengshen.assistant.databinding.ActivitySettingsBinding
 import com.fengshen.assistant.feature.fullscreen.FullscreenSettingsActivity
+import com.fengshen.assistant.feature.update.UpdateDialogController
 import kotlinx.coroutines.launch
 
 /**
@@ -27,6 +35,8 @@ import kotlinx.coroutines.launch
 class SettingsActivity : BaseActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private val viewModel: SettingsViewModel by viewModels()
+    private var updateDialog: UpdateDialogController? = null
+    private var updateChecking = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,8 +60,61 @@ class SettingsActivity : BaseActivity() {
         binding.fullscreenCard.setOnClickListener {
             startActivity(Intent(this, FullscreenSettingsActivity::class.java))
         }
+        binding.updateCard.setOnClickListener { checkForUpdate(manual = true) }
+        renderUpdateSubtitle()
         bindThemeControls()
         bindFontScaleControls()
+    }
+
+    private fun renderUpdateSubtitle() {
+        binding.updateSubtitle.text = if (updateChecking) {
+            getString(R.string.update_checking)
+        } else {
+            val versionName = UpdateRepository.currentVersion(this).second
+            getString(R.string.update_current_version, versionName)
+        }
+    }
+
+    private fun checkForUpdate(manual: Boolean) {
+        if (updateChecking) return
+        updateChecking = true
+        renderUpdateSubtitle()
+        lifecycleScope.launch {
+            val app = application as AssistantApp
+            val result = UpdateRepository.check(this@SettingsActivity)
+            updateChecking = false
+            if (isFinishing || isDestroyed) return@launch
+            renderUpdateSubtitle()
+            result.onSuccess { info ->
+                app.graph.settingsStore.setLastUpdateCheckAt(System.currentTimeMillis())
+                if (info.available) {
+                    showUpdateDialog(info.manifest)
+                } else if (manual) {
+                    Toast.makeText(this@SettingsActivity, R.string.update_latest, Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure { error ->
+                if (manual) {
+                    val messageRes = when ((error as? UpdateCheckException)?.failure) {
+                        UpdateCheckFailure.UNAVAILABLE -> R.string.update_unavailable
+                        UpdateCheckFailure.INVALID -> R.string.update_manifest_invalid
+                        else -> R.string.update_check_failed
+                    }
+                    Toast.makeText(this@SettingsActivity, messageRes, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun showUpdateDialog(manifest: UpdateManifest) {
+        updateDialog?.dismiss()
+        UpdateService.clearFailure()
+        updateDialog = UpdateDialogController(this, manifest) { updateDialog = null }.also { it.show() }
+    }
+
+    override fun onDestroy() {
+        updateDialog?.dismiss()
+        updateDialog = null
+        super.onDestroy()
     }
 
     private fun bindFontScaleControls() {

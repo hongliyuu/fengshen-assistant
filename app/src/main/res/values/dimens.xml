@@ -13,6 +13,20 @@
     <dimen name="dialog_content_padding_horizontal">24dp</dimen>
     <dimen name="dialog_content_padding_top">8dp</dimen>
 
+    <!-- 应用更新弹窗 -->
+    <dimen name="update_dialog_max_width">640dp</dimen>
+    <dimen name="update_dialog_padding_horizontal">28dp</dimen>
+    <dimen name="update_dialog_padding_vertical">24dp</dimen>
+    <dimen name="update_header_gap">20dp</dimen>
+    <dimen name="update_section_gap">24dp</dimen>
+    <dimen name="update_card_padding">20dp</dimen>
+    <dimen name="update_card_radius">20dp</dimen>
+    <dimen name="update_inner_gap">8dp</dimen>
+    <dimen name="update_progress_thickness">8dp</dimen>
+    <dimen name="update_progress_radius">4dp</dimen>
+    <dimen name="update_error_icon_size">32dp</dimen>
+    <dimen name="update_error_icon_gap">12dp</dimen>
+
     <!-- 控件尺寸 -->
     <dimen name="card_radius">28dp</dimen>
     <dimen name="card_stroke">1dp</dimen>

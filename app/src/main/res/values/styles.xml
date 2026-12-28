@@ -13,6 +13,10 @@
         <item name="android:textColor">@color/text_primary</item>
     </style>
 
+    <style name="TextAppearance.Fengshen.DialogTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
     <style name="TextAppearance.Fengshen.Body" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">@color/text_secondary</item>
     </style>
@@ -52,6 +56,18 @@
 
     <style name="Widget.Fengshen.HomeIconContainer" parent="Widget.Fengshen.IconContainer">
         <item name="cardCornerRadius">48dp</item>
+    </style>
+
+    <!-- 更新弹窗内容卡片与错误提示卡片 -->
+    <style name="Widget.Fengshen.UpdateLogCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/surface_variant</item>
+        <item name="cardCornerRadius">@dimen/update_card_radius</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="Widget.Fengshen.UpdateErrorCard" parent="Widget.Fengshen.UpdateLogCard">
+        <item name="cardBackgroundColor">@color/error_container</item>
     </style>
 
     <!-- 返回按钮保留 64dp 触控区，负边距让箭头视觉左边缘与卡片和分组标题对齐 -->
@@ -172,5 +188,9 @@
         <item name="android:textSize">15sp</item>
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">12dp</item>
+    </style>
+    <style name="Animation.Fengshen.Dialog" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/dialog_center_in</item>
+        <item name="android:windowExitAnimation">@anim/dialog_center_out</item>
     </style>
 </resources>

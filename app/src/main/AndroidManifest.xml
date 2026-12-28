@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 应用内更新拉起系统安装器 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 应用管理需要展示全部已安装应用 -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -30,6 +32,10 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
         </intent>
     </queries>
 
@@ -117,6 +123,12 @@
         <!-- 文件互传：前台 HTTP 服务，共享当前目录并支持上传下载 -->
         <service
             android:name=".feature.files.FileTransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- 应用更新：前台下载安装包并校验 -->
+        <service
+            android:name=".core.update.UpdateService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

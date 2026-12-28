@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.fengshen.assistant.R
 import com.fengshen.assistant.feature.files.FileManagerActivity
+import com.fengshen.assistant.core.update.UpdateService
 import com.fengshen.assistant.feature.files.FileTransferService
 import com.fengshen.assistant.feature.settings.SettingsActivity
 
@@ -23,6 +24,8 @@ object NotificationHelper {
     const val NOTIFICATION_ID = 1
     const val FILE_TRANSFER_CHANNEL_ID = "file_transfer"
     const val FILE_TRANSFER_NOTIFICATION_ID = 2
+    const val UPDATE_CHANNEL_ID = "app_update"
+    const val UPDATE_NOTIFICATION_ID = 3
 
     /** Android 8+ 必须先建通知渠道，否则前台通知不会显示；关闭角标避免桌面图标右上角出现小圆点 */
     fun createChannel(context: Context) {
@@ -97,5 +100,55 @@ object NotificationHelper {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
+    }
+
+    fun createUpdateChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = NotificationChannel(
+            UPDATE_CHANNEL_ID,
+            context.getString(R.string.notification_update_channel_name),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    fun buildUpdate(
+        context: Context,
+        text: String,
+        percent: Int,
+        indeterminate: Boolean,
+    ): Notification {
+        val cancelIntent = Intent(context, UpdateService::class.java)
+            .setAction(UpdateService.ACTION_CANCEL)
+        val cancelPendingIntent = PendingIntent.getService(
+            context,
+            6,
+            cancelIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            7,
+            Intent(context, SettingsActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notification_update_title))
+            .setContentText(text)
+            .setContentIntent(contentIntent)
+            .addAction(
+                0,
+                context.getString(R.string.notification_update_cancel),
+                cancelPendingIntent,
+            )
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+        if (!indeterminate) {
+            builder.setProgress(100, percent.coerceIn(0, 100), false)
+        }
+        return builder.build()
     }
 }

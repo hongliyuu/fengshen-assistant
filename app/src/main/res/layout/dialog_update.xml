@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 应用更新弹窗：头部版本信息、更新内容卡片、下载状态区与胶囊按钮 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/update_dialog_padding_horizontal"
+    android:paddingTop="@dimen/update_dialog_padding_vertical"
+    android:paddingEnd="@dimen/update_dialog_padding_horizontal"
+    android:paddingBottom="@dimen/update_dialog_padding_vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="@dimen/icon_container"
+            android:layout_height="@dimen/icon_container"
+            style="@style/Widget.Fengshen.IconContainer">
+
+            <ImageView
+                android:layout_width="@dimen/icon_size"
+                android:layout_height="@dimen/icon_size"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_update"
+                app:tint="@color/on_accent_container" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/update_header_gap"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/update_dialog_title"
+                style="@style/TextAppearance.Fengshen.DialogTitle" />
+
+            <TextView
+                android:id="@+id/updateSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_text_gap"
+                style="@style/TextAppearance.Fengshen.Body" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/updateChangelogCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/update_section_gap"
+        style="@style/Widget.Fengshen.UpdateLogCard">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/update_card_padding">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/update_changelog"
+                style="@style/TextAppearance.Fengshen.StyleLabel" />
+
+            <TextView
+                android:id="@+id/updateChangelog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/update_inner_gap"
+                android:lineSpacingExtra="@dimen/space_text_gap"
+                style="@style/TextAppearance.Fengshen.Body" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/updateProgressCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/update_section_gap"
+        android:visibility="gone"
+        style="@style/Widget.Fengshen.UpdateLogCard">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/update_card_padding">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/updateStatusText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    style="@style/TextAppearance.Fengshen.StyleLabel" />
+
+                <TextView
+                    android:id="@+id/updatePercentText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/accent"
+                    style="@style/TextAppearance.Fengshen.StyleLabel" />
+            </LinearLayout>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/updateProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/update_inner_gap"
+                android:max="100"
+                app:trackCornerRadius="@dimen/update_progress_radius"
+                app:trackThickness="@dimen/update_progress_thickness" />
+
+            <TextView
+                android:id="@+id/updateSizeText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/update_inner_gap"
+                style="@style/TextAppearance.Fengshen.Body" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/updateErrorCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/update_section_gap"
+        android:visibility="gone"
+        style="@style/Widget.Fengshen.UpdateErrorCard">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="@dimen/update_card_padding">
+
+            <ImageView
+                android:layout_width="@dimen/update_error_icon_size"
+                android:layout_height="@dimen/update_error_icon_size"
+                android:layout_marginEnd="@dimen/update_error_icon_gap"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_update_error"
+                app:tint="@color/error" />
+
+            <TextView
+                android:id="@+id/updateErrorText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/error"
+                style="@style/TextAppearance.Fengshen.Body" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/update_section_gap"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/laterButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/update_later"
+            style="@style/Widget.Fengshen.Button.Outlined" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/actionButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_item_gap"
+            android:layout_weight="1"
+            android:text="@string/update_now"
+            style="@style/Widget.Fengshen.Button" />
+    </LinearLayout>
+</LinearLayout>

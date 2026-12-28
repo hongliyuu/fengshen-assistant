@@ -18,6 +18,10 @@ import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.app.AssistantService
 import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.applyAppThemeSystemBars
+import com.fengshen.assistant.core.update.UpdateConfig
+import com.fengshen.assistant.core.update.UpdateManifest
+import com.fengshen.assistant.core.update.UpdateRepository
+import com.fengshen.assistant.core.update.UpdateService
 import com.fengshen.assistant.databinding.ActivityHomeBinding
 import com.fengshen.assistant.databinding.ItemHomeTileBinding
 import com.fengshen.assistant.feature.adb.AdbManagerActivity
@@ -25,6 +29,7 @@ import com.fengshen.assistant.feature.apps.AppManagerActivity
 import com.fengshen.assistant.feature.files.FileManagerActivity
 import com.fengshen.assistant.feature.floatball.FloatBallSettingsActivity
 import com.fengshen.assistant.feature.settings.SettingsActivity
+import com.fengshen.assistant.feature.update.UpdateDialogController
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -36,6 +41,8 @@ class HomeActivity : BaseActivity() {
     private lateinit var binding: ActivityHomeBinding
     private var needsRebindOnStart = false
     private var launchPermissionHandled = false
+    private var autoUpdateCheckHandled = false
+    private var updateDialog: UpdateDialogController? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,6 +124,39 @@ class HomeActivity : BaseActivity() {
             launchPermissionHandled = true
             ensureFloatBallOnLaunch()
         }
+        if (!autoUpdateCheckHandled) {
+            autoUpdateCheckHandled = true
+            autoCheckUpdate()
+        }
+    }
+
+    /** 首页启动后每天最多静默检查一次更新，失败不打扰，仅发现新版本时弹窗 */
+    private fun autoCheckUpdate() {
+        val app = application as AssistantApp
+        lifecycleScope.launch {
+            val store = app.graph.settingsStore
+            val lastCheckAt = store.lastUpdateCheckAt.first()
+            val now = System.currentTimeMillis()
+            if (lastCheckAt > 0 && now >= lastCheckAt && now - lastCheckAt < UpdateConfig.AUTO_CHECK_INTERVAL_MS) {
+                return@launch
+            }
+            val info = UpdateRepository.check(this@HomeActivity).getOrNull() ?: return@launch
+            store.setLastUpdateCheckAt(now)
+            if (!info.available || isFinishing || isDestroyed) return@launch
+            showUpdateDialog(info.manifest)
+        }
+    }
+
+    private fun showUpdateDialog(manifest: UpdateManifest) {
+        updateDialog?.dismiss()
+        UpdateService.clearFailure()
+        updateDialog = UpdateDialogController(this, manifest) { updateDialog = null }.also { it.show() }
+    }
+
+    override fun onDestroy() {
+        updateDialog?.dismiss()
+        updateDialog = null
+        super.onDestroy()
     }
 
     /** 首次安装默认开启悬浮球：启动只静默补齐权限，不把用户带离首页，失败时仅提示 */
