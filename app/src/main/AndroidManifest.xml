@@ -146,13 +146,14 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        <!-- Android 11 上 BOOT_COMPLETED 可豁免后台启动前台服务；应用被强停或未启动前不会收到 -->
+        <!-- Android 11 上 BOOT_COMPLETED 可豁免后台启动前台服务；升级完成后自动拉起首页 -->
         <receiver
             android:name=".app.BootReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
     </application>
