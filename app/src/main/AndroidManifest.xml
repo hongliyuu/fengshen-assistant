@@ -27,6 +27,10 @@
             <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" />
             <data android:scheme="package" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="*/*" />
+        </intent>
     </queries>
 
     <application
@@ -88,6 +92,16 @@
         <activity
             android:name=".feature.shortcuts.ShortcutManagerActivity"
             android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- dataSync 为 Android 11 已识别的类型；targetSdk 35 同时满足 Android 14+ 类型声明要求 -->
         <service

@@ -1,6 +1,9 @@
 package com.fengshen.assistant.feature.files
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Bundle
 import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
@@ -168,6 +171,9 @@ class FileManagerActivity : AppCompatActivity() {
                         when (event) {
                             is FileManagerEvent.ShowMessage -> {
                                 Toast.makeText(this@FileManagerActivity, event.messageRes, Toast.LENGTH_SHORT).show()
+                            }
+                            is FileManagerEvent.OpenFile -> {
+                                openFileWithSystem(event.uri, event.mimeType)
                             }
                         }
                     }
@@ -391,7 +397,7 @@ class FileManagerActivity : AppCompatActivity() {
         if (entry.isApk) {
             confirmInstall(entry)
         } else {
-            showFileInfo(entry)
+            viewModel.openFile(entry)
         }
     }
 
@@ -511,6 +517,18 @@ class FileManagerActivity : AppCompatActivity() {
                 viewModel.installApk(entry)
             }
             .show()
+    }
+
+    private fun openFileWithSystem(uri: Uri, mimeType: String) {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.file_manager_no_viewer, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showFileInfo(entry: FileEntry) {

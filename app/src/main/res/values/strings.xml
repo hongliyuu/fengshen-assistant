@@ -188,6 +188,8 @@
     <string name="file_manager_paste_into_self">不能粘贴到自身目录</string>
     <string name="file_manager_install_confirm">确定安装 %1$s？</string>
     <string name="file_manager_install_success">安装成功</string>
+    <string name="file_manager_open_file_failed">无法打开该文件</string>
+    <string name="file_manager_no_viewer">没有可打开此文件的应用</string>
     <string name="file_manager_info_title">文件信息</string>
     <string name="file_manager_info_format">名称：%1$s\n路径：%2$s\n类型：%3$s\n大小：%4$s\n修改时间：%5$s</string>
     <string name="file_manager_type_folder">文件夹</string>

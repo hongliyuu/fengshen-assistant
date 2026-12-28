@@ -1,7 +1,10 @@
 package com.fengshen.assistant.feature.files
 
 import android.app.Application
+import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.annotation.StringRes
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.R
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.Collator
 import java.util.Locale
 
@@ -102,6 +106,7 @@ data class FileManagerUiState(
 
 sealed interface FileManagerEvent {
     data class ShowMessage(@param:StringRes val messageRes: Int) : FileManagerEvent
+    data class OpenFile(val uri: Uri, val mimeType: String) : FileManagerEvent
 }
 
 /** 文件管理：内部存储、根目录、外部存储浏览与基础文件操作，统一走本机 ADB root shell */
@@ -381,6 +386,58 @@ class FileManagerViewModel(application: Application) : AndroidViewModel(applicat
                 INSTALL_TIMEOUT_MS,
             ).getOrNull().orEmpty()
             output.contains("Success", ignoreCase = true)
+        }
+    }
+
+    fun openFile(entry: FileEntry) {
+        val state = _uiState.value
+        if (state.operationRunning) return
+        if (!state.adbAvailable) {
+            _events.tryEmit(FileManagerEvent.ShowMessage(R.string.adb_not_available))
+            return
+        }
+        _uiState.update { it.copy(operationRunning = true) }
+        viewModelScope.launch {
+            val opened = withContext(Dispatchers.IO) {
+                copyFileForOpen(entry)
+            }
+            _uiState.update { it.copy(operationRunning = false) }
+            if (opened == null) {
+                _events.tryEmit(FileManagerEvent.ShowMessage(R.string.file_manager_open_file_failed))
+            } else {
+                _events.tryEmit(FileManagerEvent.OpenFile(opened, resolveMimeType(entry.name)))
+            }
+        }
+    }
+
+    private fun copyFileForOpen(entry: FileEntry): Uri? {
+        val app = getApplication<Application>()
+        val openDir = File(app.cacheDir, "open")
+        val target = File(openDir, entry.name)
+        val command = "rm -rf ${shellQuote(openDir.absolutePath)} && " +
+            "mkdir -p ${shellQuote(openDir.absolutePath)} && " +
+            "cp ${shellQuote(entry.path)} ${shellQuote(target.absolutePath)} && " +
+            "chmod 644 ${shellQuote(target.absolutePath)} && echo $MARK_OP_OK"
+        val output = LocalAdb.execShell(command, OP_TIMEOUT_MS).getOrNull().orEmpty()
+        if (!output.contains(MARK_OP_OK)) return null
+        return runCatching {
+            FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", target)
+        }.getOrNull()
+    }
+
+    private fun resolveMimeType(fileName: String): String {
+        val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        if (extension.isEmpty()) return "*/*"
+        val mapped = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+        if (!mapped.isNullOrEmpty()) return mapped
+        return when (extension) {
+            "txt", "log", "md", "ini", "conf", "cfg", "properties", "rc" -> "text/plain"
+            "json" -> "application/json"
+            "xml" -> "text/xml"
+            "csv" -> "text/csv"
+            "yaml", "yml" -> "text/plain"
+            "pdf" -> "application/pdf"
+            else -> "*/*"
         }
     }
 
