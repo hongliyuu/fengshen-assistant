@@ -82,10 +82,15 @@
             android:name=".feature.floatball.FloatBallSettingsActivity"
             android:exported="false" />
 
-        <!-- 应用级设置页：全局主题 -->
+        <!-- 应用级设置页：全局主题、显示与版本 -->
         <activity
             android:name=".feature.settings.SettingsActivity"
             android:configChanges="uiMode"
+            android:exported="false" />
+
+        <!-- 全屏设置：状态栏/导航栏显示模式与单应用设置 -->
+        <activity
+            android:name=".feature.fullscreen.FullscreenSettingsActivity"
             android:exported="false" />
 
         <!-- 快捷菜单管理页：应用/系统设置添加移除、已添加拖动排序 -->

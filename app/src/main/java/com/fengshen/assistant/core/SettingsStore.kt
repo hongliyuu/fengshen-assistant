@@ -17,7 +17,7 @@ import java.io.IOException
 // DataStore 进程内单例委托，避免多处各自创建实例同时写同一文件
 private val Context.assistantDataStore: DataStore<Preferences> by preferencesDataStore(name = "assistant")
 
-/** 悬浮球左上角像素坐标，保存前已按屏幕和底部 HvacBar 裁剪 */
+/** 悬浮球左上角像素坐标，保存前已按屏幕及上下栏区域裁剪 */
 data class FloatBallPosition(val x: Int, val y: Int)
 
 /**

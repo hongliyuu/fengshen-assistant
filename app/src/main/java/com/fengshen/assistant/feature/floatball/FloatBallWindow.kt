@@ -29,7 +29,7 @@ import kotlin.math.hypot
 /**
  * 悬浮球窗口：API 30 必须使用 TYPE_APPLICATION_OVERLAY。
  * 手势状态机只保留单击展开面板和拖动吸边；拖动在位移超过车机容差后开始，
- * 取消和多指不触发点击，避免误触。底部始终避让原车 HvacBar。
+ * 取消和多指不触发点击，避免误触。纵向始终固定在原车状态栏与 HvacBar 之间。
  */
 class FloatBallWindow(
     private val context: Context,
@@ -44,6 +44,7 @@ class FloatBallWindow(
         ViewConfiguration.get(context).scaledTouchSlop,
         context.resources.getDimensionPixelSize(R.dimen.touch_slop_drag),
     )
+    private val topInset = HaohanSpecs.TOP_BAR_HEIGHT_PX
     private val bottomInset = HaohanSpecs.BOTTOM_BAR_HEIGHT_PX
 
     private var view: FloatBallView? = null
@@ -82,7 +83,7 @@ class FloatBallWindow(
         val maxY = currentMaxY()
         val snapRight = screenWidth > 0 && layoutParams.x + oldSize / 2 >= screenWidth / 2
         val targetX = if (snapRight) maxX else 0
-        val targetY = layoutParams.y.coerceIn(0, maxY)
+        val targetY = layoutParams.y.coerceIn(topInset, maxY)
         layoutParams.width = ballSizePx
         layoutParams.height = ballSizePx
         layoutParams.x = targetX
@@ -94,7 +95,7 @@ class FloatBallWindow(
 
     private fun currentMaxX(): Int = (screenWidth - ballSizePx).coerceAtLeast(0)
 
-    private fun currentMaxY(): Int = (screenHeight - bottomInset - ballSizePx).coerceAtLeast(0)
+    private fun currentMaxY(): Int = (screenHeight - bottomInset - ballSizePx).coerceAtLeast(topInset)
 
     /** 快捷项由模块监听 DataStore 后推给菜单，菜单打开和添加页都使用同一份列表 */
     fun setShortcuts(items: List<ShortcutItem>) {
@@ -110,15 +111,15 @@ class FloatBallWindow(
         val maxX = currentMaxX()
         val maxY = currentMaxY()
         val defaultX = (screenWidth - ballSizePx - marginPx).coerceAtLeast(0)
-        val defaultY = (screenHeight - bottomInset - ballSizePx - marginPx).coerceAtLeast(0)
-        // 优先恢复保存位置，但必须裁剪回当前屏幕和 HvacBar 以上，避免换分辨率或改大小后离边
+        val defaultY = (screenHeight - bottomInset - ballSizePx - marginPx).coerceAtLeast(topInset)
+        // 优先恢复保存位置，但必须裁剪回状态栏与 HvacBar 之间，避免换分辨率或改大小后越界
         val initialX = if (savedPosition != null) {
             val snapRight = savedPosition.x + ballSizePx / 2 >= screenWidth / 2
             if (snapRight) maxX else 0
         } else {
             defaultX
         }
-        val initialY = savedPosition?.y?.coerceIn(0, maxY) ?: defaultY
+        val initialY = savedPosition?.y?.coerceIn(topInset, maxY) ?: defaultY
 
         // 不抢焦点，避免影响原车交互；LAYOUT_IN_SCREEN 保证坐标按整屏计算
         val layoutParams = WindowManager.LayoutParams(
@@ -198,7 +199,7 @@ class FloatBallWindow(
                     if (dragging) {
                         // 以按下时的坐标计算偏移，避免累计误差；每次移动按当前圆点尺寸实时裁剪
                         layoutParams.x = (startX + dx.toInt()).coerceIn(0, currentMaxX())
-                        layoutParams.y = (startY + dy.toInt()).coerceIn(0, currentMaxY())
+                        layoutParams.y = (startY + dy.toInt()).coerceIn(topInset, currentMaxY())
                         runCatching { windowManager.updateViewLayout(target, layoutParams) }
                     }
                     true
