@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
  * 悬浮球功能页，只负责渲染悬浮球模块自己的状态和转发操作。
  * 权限校验、DataStore 写入和服务启停由 ViewModel 与模块处理。
  */
-class FloatBallSettingsActivity : AppCompatActivity() {
+class FloatBallSettingsActivity : BaseActivity() {
     private lateinit var binding: ActivityFloatBallSettingsBinding
     private val viewModel: FloatBallSettingsViewModel by viewModels()
 

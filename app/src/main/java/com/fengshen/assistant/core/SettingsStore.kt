@@ -32,6 +32,7 @@ class SettingsStore(private val context: Context) {
     private val floatBallStyleKey = stringPreferencesKey("float_ball_style")
     private val floatBallSizeKey = intPreferencesKey("float_ball_size_dp")
     private val appThemeKey = stringPreferencesKey("app_theme")
+    private val appFontScaleKey = stringPreferencesKey("app_font_scale")
     private val shortcutItemsKey = stringPreferencesKey("shortcut_items")
 
     // 首次安装默认开启悬浮球，缺少权限时由应用启动流程自动授予
@@ -83,6 +84,13 @@ class SettingsStore(private val context: Context) {
         }
         .map { prefs -> AppTheme.fromKey(prefs[appThemeKey]) }
 
+    /** 应用内字体大小档位，旧数据没有该键时默认标准 */
+    val appFontScale: Flow<AppFontScale> = context.assistantDataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { prefs -> AppFontScale.fromKey(prefs[appFontScaleKey]) }
+
     /** 悬浮球菜单的快捷项列表，按添加顺序展示 */
     val shortcutItems: Flow<List<ShortcutItem>> = context.assistantDataStore.data
         .catch { error ->
@@ -129,6 +137,13 @@ class SettingsStore(private val context: Context) {
     suspend fun setAppTheme(theme: AppTheme) {
         context.assistantDataStore.edit { prefs ->
             prefs[appThemeKey] = theme.storageKey
+        }
+    }
+
+    /** 字体大小写入后由页面重建和悬浮菜单同步上下文 */
+    suspend fun setAppFontScale(fontScale: AppFontScale) {
+        context.assistantDataStore.edit { prefs ->
+            prefs[appFontScaleKey] = fontScale.storageKey
         }
     }
 

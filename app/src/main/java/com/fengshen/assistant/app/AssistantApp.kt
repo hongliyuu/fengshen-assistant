@@ -2,6 +2,7 @@ package com.fengshen.assistant.app
 
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
+import com.fengshen.assistant.core.AppFontScaleRuntime
 import com.fengshen.assistant.core.AppTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -17,8 +18,13 @@ class AssistantApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
-        // 主题在首个 Activity 创建前同步读取并写入 AppCompat 全局模式，避免启动时先闪错误主题
-        val theme = runBlocking { graph.settingsStore.appTheme.first() }
+        // 主题和字体档位在首个 Activity 创建前同步读取，避免启动时先闪错误样式
+        val (theme, fontScale) = runBlocking {
+            val savedTheme = graph.settingsStore.appTheme.first()
+            val savedFontScale = graph.settingsStore.appFontScale.first()
+            savedTheme to savedFontScale
+        }
+        AppFontScaleRuntime.current = fontScale
         AppCompatDelegate.setDefaultNightMode(
             if (theme == AppTheme.DARK) {
                 AppCompatDelegate.MODE_NIGHT_YES

@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
  * ADB 管理页：展示本机 ADB 5555、无线 ADB、权限与命令执行。
  * 所有系统修改只在用户明确点击后执行，状态由 ViewModel 单向下发。
  */
-class AdbManagerActivity : AppCompatActivity() {
+class AdbManagerActivity : BaseActivity() {
     private lateinit var binding: ActivityAdbManagerBinding
     private val viewModel: AdbManagerViewModel by viewModels()
 

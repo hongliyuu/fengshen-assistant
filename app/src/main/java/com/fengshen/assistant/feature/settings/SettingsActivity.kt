@@ -3,15 +3,18 @@ package com.fengshen.assistant.feature.settings
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.widget.TextView
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.fengshen.assistant.R
+import com.fengshen.assistant.core.AppFontScale
+import com.fengshen.assistant.core.AppFontScaleRuntime
 import com.fengshen.assistant.core.AppTheme
+import com.fengshen.assistant.core.BaseActivity
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivitySettingsBinding
 import com.fengshen.assistant.feature.fullscreen.FullscreenSettingsActivity
@@ -21,7 +24,7 @@ import kotlinx.coroutines.launch
  * 应用级设置页：全局主题与全屏设置入口。
  * 悬浮球等模块权限在开启对应功能时自动处理，不再在设置页单独放入口。
  */
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : BaseActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private val viewModel: SettingsViewModel by viewModels()
 
@@ -48,6 +51,22 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, FullscreenSettingsActivity::class.java))
         }
         bindThemeControls()
+        bindFontScaleControls()
+    }
+
+    private fun bindFontScaleControls() {
+        binding.fontSmall.setOnClickListener { applyFontScale(AppFontScale.SMALL) }
+        binding.fontStandard.setOnClickListener { applyFontScale(AppFontScale.STANDARD) }
+        binding.fontLarge.setOnClickListener { applyFontScale(AppFontScale.LARGE) }
+        bindFontScaleSelection(AppFontScaleRuntime.current)
+    }
+
+    private fun applyFontScale(fontScale: AppFontScale) {
+        if (AppFontScaleRuntime.current == fontScale) return
+        AppFontScaleRuntime.current = fontScale
+        viewModel.onAppFontScaleSelected(fontScale)
+        bindFontScaleSelection(fontScale)
+        recreate()
     }
 
     private fun bindThemeControls() {
@@ -84,19 +103,27 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun renderState(state: SettingsUiState) {
         bindThemeSelection(state.appTheme)
+        bindFontScaleSelection(AppFontScaleRuntime.current)
     }
 
     /** 主题二选一，复用分段胶囊样式；应用主题由应用内配置，不跟随系统 */
     private fun bindThemeSelection(theme: AppTheme) {
+        val lightSelected = theme == AppTheme.LIGHT
+        bindSegmentOption(binding.themeLight, lightSelected)
+        bindSegmentOption(binding.themeDark, !lightSelected)
+    }
+
+    private fun bindFontScaleSelection(fontScale: AppFontScale) {
+        bindSegmentOption(binding.fontSmall, fontScale == AppFontScale.SMALL)
+        bindSegmentOption(binding.fontStandard, fontScale == AppFontScale.STANDARD)
+        bindSegmentOption(binding.fontLarge, fontScale == AppFontScale.LARGE)
+    }
+
+    private fun bindSegmentOption(tab: TextView, selected: Boolean) {
         val selectedColor = ContextCompat.getColor(this, R.color.accent)
         val normalColor = ContextCompat.getColor(this, R.color.text_secondary)
-        val lightSelected = theme == AppTheme.LIGHT
-        binding.themeLight.isSelected = lightSelected
-        binding.themeLight.setBackgroundResource(if (lightSelected) R.drawable.bg_segment_selected else 0)
-        binding.themeLight.setTextColor(if (lightSelected) selectedColor else normalColor)
-
-        binding.themeDark.isSelected = !lightSelected
-        binding.themeDark.setBackgroundResource(if (!lightSelected) R.drawable.bg_segment_selected else 0)
-        binding.themeDark.setTextColor(if (!lightSelected) selectedColor else normalColor)
+        tab.isSelected = selected
+        tab.setBackgroundResource(if (selected) R.drawable.bg_segment_selected else 0)
+        tab.setTextColor(if (selected) selectedColor else normalColor)
     }
 }

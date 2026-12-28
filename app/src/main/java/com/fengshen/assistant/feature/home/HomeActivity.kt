@@ -8,7 +8,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * 首页功能宫格：每个格子是一个独立功能模块，点击进入对应内容页。
  * 后续新增模块只需要在 tiles 里追加一项，不改动已有功能页面。
  */
-class HomeActivity : AppCompatActivity() {
+class HomeActivity : BaseActivity() {
     private lateinit var binding: ActivityHomeBinding
     private var needsRebindOnStart = false
     private var launchPermissionHandled = false

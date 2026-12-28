@@ -25,6 +25,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
+import com.fengshen.assistant.core.AppFontScale
+import com.fengshen.assistant.core.AppFontScaleRuntime
 import com.fengshen.assistant.core.MAX_SHORTCUT_COUNT
 import com.fengshen.assistant.core.SHORTCUTS_PER_PAGE
 import com.fengshen.assistant.core.SHORTCUT_COLUMNS
@@ -51,6 +53,7 @@ class FloatBallMenu(
 ) {
     private val appContext = context
     private var darkTheme = false
+    private var fontScale = AppFontScaleRuntime.current
 
     // Service 的资源配置不会自动跟随 AppCompat 主题切换，打开菜单时按用户配置重建主题上下文
     private var themedContext: Context = buildThemedContext(darkTheme)
@@ -77,10 +80,20 @@ class FloatBallMenu(
         if (overlay != null) rebuildContent()
     }
 
+    /** 悬浮窗独立于 Activity，需要手动同步应用内字体档位 */
+    fun setFontScale(fontScale: AppFontScale) {
+        if (this.fontScale == fontScale) return
+        this.fontScale = fontScale
+        themedContext = buildThemedContext(darkTheme)
+        inflater = LayoutInflater.from(themedContext)
+        if (overlay != null) rebuildContent()
+    }
+
     private fun buildThemedContext(dark: Boolean): Context {
         val config = Configuration(appContext.resources.configuration)
         config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
             if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        config.fontScale = fontScale.scale
         val base = appContext.createConfigurationContext(config)
         return ContextThemeWrapper(base, R.style.Theme_FengshenAssistant)
     }

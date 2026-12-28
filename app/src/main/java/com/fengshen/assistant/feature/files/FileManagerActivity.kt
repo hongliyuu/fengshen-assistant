@@ -29,7 +29,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -53,7 +53,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class FileManagerActivity : AppCompatActivity() {
+class FileManagerActivity : BaseActivity() {
     private lateinit var binding: ActivityFileManagerBinding
     private val viewModel: FileManagerViewModel by viewModels()
     private lateinit var adapter: FileManagerAdapter

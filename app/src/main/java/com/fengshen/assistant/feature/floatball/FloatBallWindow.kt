@@ -16,6 +16,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantAccessibilityService
+import com.fengshen.assistant.core.AppFontScale
 import com.fengshen.assistant.core.DEFAULT_FLOAT_BALL_SIZE_DP
 import com.fengshen.assistant.core.FloatBallPosition
 import com.fengshen.assistant.core.FloatBallStyle
@@ -77,6 +78,11 @@ class FloatBallWindow(
     /** 菜单主题跟随应用设置；悬浮窗不会自动收到 Activity 的昼夜资源变化 */
     fun setDarkTheme(dark: Boolean) {
         menu.setDarkTheme(dark)
+    }
+
+    /** 菜单字体跟随应用内字体档位 */
+    fun setFontScale(fontScale: AppFontScale) {
+        menu.setFontScale(fontScale)
     }
 
     /** 调整圆点直径，显示中立即更新窗口尺寸并吸附回原来的左右边缘 */

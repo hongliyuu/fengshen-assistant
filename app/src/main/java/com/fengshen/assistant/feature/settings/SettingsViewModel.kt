@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.app.AssistantApp
+import com.fengshen.assistant.core.AppFontScale
 import com.fengshen.assistant.core.AppTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,5 +27,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** 主题由用户显式选择，Activity 同步调用 AppCompatDelegate 立即切换深浅色资源 */
     fun onAppThemeSelected(theme: AppTheme) {
         viewModelScope.launch { settingsStore.setAppTheme(theme) }
+    }
+
+    /** 字体档位由 Activity 同步更新运行态并重建当前页，这里只负责持久化 */
+    fun onAppFontScaleSelected(fontScale: AppFontScale) {
+        viewModelScope.launch { settingsStore.setAppFontScale(fontScale) }
     }
 }

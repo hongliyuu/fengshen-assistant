@@ -8,7 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /** 应用管理列表：搜索并进入应用详情 */
-class AppManagerActivity : AppCompatActivity() {
+class AppManagerActivity : BaseActivity() {
     private lateinit var binding: ActivityAppManagerBinding
     private val viewModel: AppManagerViewModel by viewModels()
     private val adapter = AppManageAdapter()

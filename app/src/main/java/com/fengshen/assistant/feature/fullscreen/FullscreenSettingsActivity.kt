@@ -6,7 +6,7 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /** 全屏设置：只管理个人应用，支持单个设置与批量多选设置 */
-class FullscreenSettingsActivity : AppCompatActivity() {
+class FullscreenSettingsActivity : BaseActivity() {
     private lateinit var binding: ActivityFullscreenSettingsBinding
     private val viewModel: FullscreenSettingsViewModel by viewModels()
     private val adapter = FullscreenAppAdapter(::onAppClick)

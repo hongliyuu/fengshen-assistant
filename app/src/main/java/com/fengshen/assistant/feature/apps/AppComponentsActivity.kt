@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -16,7 +16,7 @@ import com.fengshen.assistant.databinding.ItemComponentRowBinding
 import kotlinx.coroutines.launch
 
 /** 应用组件只读列表：页面、服务、广播接收器、内容提供器 */
-class AppComponentsActivity : AppCompatActivity() {
+class AppComponentsActivity : BaseActivity() {
     private lateinit var binding: ActivityAppComponentsBinding
     private val viewModel: AppComponentsViewModel by viewModels()
 

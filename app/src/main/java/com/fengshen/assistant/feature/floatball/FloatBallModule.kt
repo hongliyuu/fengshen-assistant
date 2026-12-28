@@ -33,6 +33,7 @@ class FloatBallModule(
     private var sizeJob: Job? = null
     private var previewJob: Job? = null
     private var themeJob: Job? = null
+    private var fontScaleJob: Job? = null
     private var shortcutsJob: Job? = null
     private var savedPosition: FloatBallPosition? = null
     private var persistedSizeDp: Int? = null
@@ -70,14 +71,18 @@ class FloatBallModule(
         themeJob = scope.launch {
             settingsStore.appTheme.collect { theme -> window.setDarkTheme(theme == AppTheme.DARK) }
         }
+        fontScaleJob = scope.launch {
+            settingsStore.appFontScale.collect { fontScale -> window.setFontScale(fontScale) }
+        }
         shortcutsJob = scope.launch {
             settingsStore.shortcutItems.collect { items -> window.setShortcuts(items) }
         }
         startJob = scope.launch {
             // 位置按屏幕像素保存；换分辨率后由窗口按当前屏幕重新裁剪
             savedPosition = settingsStore.floatBallPosition.first()
-            // 首次显示前先取一次主题和大小，避免菜单以默认主题闪一下
+            // 首次显示前先取一次主题、字体和大小，避免菜单以默认样式闪一下
             window.setDarkTheme(settingsStore.appTheme.first() == AppTheme.DARK)
+            window.setFontScale(settingsStore.appFontScale.first())
             val savedSizeDp = settingsStore.floatBallSize.first()
             persistedSizeDp = savedSizeDp
             window.setBallSizeDp(FloatBallSizePreview.sizeDp.value ?: savedSizeDp)
@@ -101,12 +106,14 @@ class FloatBallModule(
         sizeJob?.cancel()
         previewJob?.cancel()
         themeJob?.cancel()
+        fontScaleJob?.cancel()
         shortcutsJob?.cancel()
         startJob = null
         styleJob = null
         sizeJob = null
         previewJob = null
         themeJob = null
+        fontScaleJob = null
         shortcutsJob = null
     }
 }

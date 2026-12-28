@@ -8,7 +8,7 @@ import android.widget.CompoundButton
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -22,7 +22,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 /** 单个应用详情：启动、强停、清数据、卸载以及权限与休眠保活 */
-class AppDetailActivity : AppCompatActivity() {
+class AppDetailActivity : BaseActivity() {
     private lateinit var binding: ActivityAppDetailBinding
     private val viewModel: AppDetailViewModel by viewModels()
 

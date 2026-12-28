@@ -10,7 +10,7 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
+import com.fengshen.assistant.core.BaseActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
  * 快捷菜单管理页，入口在悬浮球功能页。
  * 应用和系统设置负责添加/移除，新添加项插入最前；“已添加”页签按菜单顺序展示并支持拖动排序。
  */
-class ShortcutManagerActivity : AppCompatActivity() {
+class ShortcutManagerActivity : BaseActivity() {
     private lateinit var binding: ActivityShortcutManagerBinding
     private val viewModel: ShortcutManagerViewModel by viewModels()
 
