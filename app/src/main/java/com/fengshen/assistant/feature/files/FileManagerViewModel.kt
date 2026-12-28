@@ -635,9 +635,11 @@ class FileManagerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun listDirectory(path: String): DirectoryResult {
+        // 先收集目录项再一次性调用 stat，避免根目录几十个条目时逐个启动 stat 进程
         val command = "if cd ${shellQuote(path)} 2>/dev/null; then echo $MARK_DIR_OK; " +
-            "for f in * .[!.]* ..?*; do [ -e \"\$f\" ] || continue; " +
-            "stat -Lc '%F|%s|%Y|%n' \"\$f\" 2>/dev/null; done; " +
+            "set --; for f in * .[!.]* ..?*; do [ -e \"\$f\" ] || continue; " +
+            "set -- \"\$@\" \"\$f\"; done; " +
+            "[ \"\$#\" -eq 0 ] || stat -Lc '%F|%s|%Y|%n' \"\$@\" 2>/dev/null; " +
             "else echo $MARK_DIR_ERR; fi"
         val output = LocalAdb.execShell(command, LIST_TIMEOUT_MS).getOrNull()
             ?: return DirectoryResult(adbAvailable = false, entries = emptyList(), failed = false)
