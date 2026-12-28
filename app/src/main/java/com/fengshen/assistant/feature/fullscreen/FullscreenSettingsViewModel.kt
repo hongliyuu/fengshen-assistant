@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.R
 import com.fengshen.assistant.core.LocalAdb
+import com.fengshen.assistant.core.scaleAppIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -135,13 +136,16 @@ class FullscreenSettingsViewModel(application: Application) : AndroidViewModel(a
                 .toSet()
         }.getOrDefault(emptySet())
         val installedInfos = runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())
+        val iconSize = application.resources.getDimensionPixelSize(R.dimen.icon_size)
         return installedInfos.asSequence()
             .filter { it.packageName in launcherPackages }
             .filter { (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0 }
             .map { info ->
                 val label = runCatching { pm.getApplicationLabel(info).toString() }
                     .getOrDefault(info.packageName)
-                val icon = runCatching { info.loadIcon(pm) }.getOrNull()
+                val icon = runCatching {
+                    scaleAppIcon(application, info.loadIcon(pm), iconSize)
+                }.getOrNull()
                 FullscreenAppItem(
                     packageName = info.packageName,
                     label = label,

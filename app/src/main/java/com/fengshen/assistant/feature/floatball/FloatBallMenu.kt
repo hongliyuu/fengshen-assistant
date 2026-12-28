@@ -33,6 +33,7 @@ import com.fengshen.assistant.core.SHORTCUT_COLUMNS
 import com.fengshen.assistant.core.SHORTCUT_ROWS
 import com.fengshen.assistant.core.ShortcutItem
 import com.fengshen.assistant.core.SystemSettingEntry
+import com.fengshen.assistant.core.scaleAppIcon
 import com.fengshen.assistant.databinding.ItemFloatMenuBinding
 import com.fengshen.assistant.databinding.ItemMenuTileBinding
 
@@ -61,6 +62,7 @@ class FloatBallMenu(
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private var overlay: FrameLayout? = null
     private var windowParams: WindowManager.LayoutParams? = null
+    private var overlayExpandedHeight = 1
     private var binding: ItemFloatMenuBinding? = null
     private var pagerAdapter: ShortcutPagerAdapter? = null
     private var shortcuts: List<ShortcutItem> = emptyList()
@@ -104,12 +106,16 @@ class FloatBallMenu(
         if (binding != null) renderMain()
     }
 
-    /** 在添加悬浮球窗口之前挂载遮罩，保证悬浮球始终位于遮罩上层，之后只切换触摸标志 */
+    /**
+     * 在添加悬浮球窗口之前挂载遮罩，保证悬浮球始终位于遮罩上层。
+     * 隐藏时窗口收缩为 1×1 透明窗口，避免常驻一张整屏 Surface 占用显存。
+     */
     fun attach(screenHeight: Int, bottomInset: Int): Boolean {
         if (overlay != null) return true
+        overlayExpandedHeight = (screenHeight - bottomInset).coerceAtLeast(1)
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            (screenHeight - bottomInset).coerceAtLeast(1),
+            HIDDEN_WINDOW_SIZE,
+            HIDDEN_WINDOW_SIZE,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -155,6 +161,7 @@ class FloatBallMenu(
             .onFailure { Log.w(TAG, "detach float menu failed", it) }
         overlay = null
         windowParams = null
+        overlayExpandedHeight = 1
         binding = null
         pagerAdapter = null
         pageCount = 0
@@ -172,6 +179,8 @@ class FloatBallMenu(
         current.animate().cancel()
         val panel = binding?.root
         panel?.animate()?.cancel()
+        params.width = WindowManager.LayoutParams.MATCH_PARENT
+        params.height = overlayExpandedHeight
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         val updated = runCatching { windowManager.updateViewLayout(current, params) }
         if (updated.isFailure) {
@@ -223,16 +232,33 @@ class FloatBallMenu(
             .alpha(0f)
             .setDuration(CLOSE_DURATION_MS)
             .setInterpolator(decelerate)
+            .withEndAction {
+                if (!showing) collapseOverlay()
+            }
             .start()
+    }
+
+    /** 关闭动画结束后收缩窗口，释放整屏绘制缓冲；常驻窗口仅保留 1×1 占位维持层级 */
+    private fun collapseOverlay() {
+        val current = overlay ?: return
+        val params = windowParams ?: return
+        if (params.width == HIDDEN_WINDOW_SIZE && params.height == HIDDEN_WINDOW_SIZE) return
+        params.width = HIDDEN_WINDOW_SIZE
+        params.height = HIDDEN_WINDOW_SIZE
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        runCatching { windowManager.updateViewLayout(current, params) }
     }
 
     private fun rebuildContent() {
         val current = overlay ?: return
         if (showing) hide()
         val params = windowParams ?: return
+        current.animate().withEndAction(null)
         current.animate().cancel()
         binding?.root?.animate()?.cancel()
         current.alpha = 0f
+        params.width = HIDDEN_WINDOW_SIZE
+        params.height = HIDDEN_WINDOW_SIZE
         params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         runCatching { windowManager.updateViewLayout(current, params) }
         inflateContent(current)
@@ -455,10 +481,15 @@ class FloatBallMenu(
                 val pm = appContext.packageManager
                 try {
                     val info = pm.getActivityInfo(ComponentName(item.packageName, item.activityName), 0)
+                    val iconSize = themedContext.resources.getDimensionPixelSize(R.dimen.menu_tile_icon)
                     TileData(
                         item = item,
                         label = info.loadLabel(pm).toString(),
-                        icon = info.loadIcon(pm),
+                        icon = scaleAppIcon(
+                            context = themedContext,
+                            drawable = info.loadIcon(pm),
+                            sizePx = iconSize,
+                        ),
                         iconRes = null,
                     )
                 } catch (error: PackageManager.NameNotFoundException) {
@@ -586,5 +617,6 @@ class FloatBallMenu(
         const val PANEL_OPEN_SCALE = 0.92f
         const val PANEL_CLOSE_SCALE = 0.96f
         const val ALPHA_HIDDEN_THRESHOLD = 0.01f
+        const val HIDDEN_WINDOW_SIZE = 1
     }
 }
