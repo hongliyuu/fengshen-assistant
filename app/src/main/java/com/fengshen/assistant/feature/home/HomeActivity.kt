@@ -53,6 +53,15 @@ class HomeActivity : BaseActivity() {
     /** 主题切换时首页通常位于设置页下方，只标记待刷新，回到首页前再重建宫格，避免切换瞬间做后台布局 */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        requestContentRefresh()
+    }
+
+    /** 字体档位切换时同样不重建 Activity，首页在后台时延后到 onStart 再刷新宫格 */
+    override fun onAppFontScaleChanged() {
+        requestContentRefresh()
+    }
+
+    private fun requestContentRefresh() {
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             bindContent()
         } else {

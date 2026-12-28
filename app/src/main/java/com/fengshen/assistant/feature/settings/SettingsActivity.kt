@@ -121,15 +121,20 @@ class SettingsActivity : BaseActivity() {
         binding.fontSmall.setOnClickListener { applyFontScale(AppFontScale.SMALL) }
         binding.fontStandard.setOnClickListener { applyFontScale(AppFontScale.STANDARD) }
         binding.fontLarge.setOnClickListener { applyFontScale(AppFontScale.LARGE) }
+        binding.fontExtraLarge.setOnClickListener { applyFontScale(AppFontScale.EXTRA_LARGE) }
         bindFontScaleSelection(AppFontScaleRuntime.current)
     }
 
     private fun applyFontScale(fontScale: AppFontScale) {
         if (AppFontScaleRuntime.current == fontScale) return
-        AppFontScaleRuntime.current = fontScale
         viewModel.onAppFontScaleSelected(fontScale)
-        bindFontScaleSelection(fontScale)
-        recreate()
+        applyAppFontScale(fontScale)
+    }
+
+    /** 字体档位原地生效：重新加载当前页布局，不重建 Activity */
+    override fun onAppFontScaleChanged() {
+        inflateContent()
+        renderState(viewModel.uiState.value)
     }
 
     private fun bindThemeControls() {
@@ -180,6 +185,7 @@ class SettingsActivity : BaseActivity() {
         bindSegmentOption(binding.fontSmall, fontScale == AppFontScale.SMALL)
         bindSegmentOption(binding.fontStandard, fontScale == AppFontScale.STANDARD)
         bindSegmentOption(binding.fontLarge, fontScale == AppFontScale.LARGE)
+        bindSegmentOption(binding.fontExtraLarge, fontScale == AppFontScale.EXTRA_LARGE)
     }
 
     private fun bindSegmentOption(tab: TextView, selected: Boolean) {

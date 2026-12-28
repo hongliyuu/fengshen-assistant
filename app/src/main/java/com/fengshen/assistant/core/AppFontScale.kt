@@ -8,7 +8,8 @@ import androidx.appcompat.app.AppCompatActivity
 enum class AppFontScale(val storageKey: String, val scale: Float) {
     SMALL("small", 0.90f),
     STANDARD("standard", 1.00f),
-    LARGE("large", 1.15f);
+    LARGE("large", 1.15f),
+    EXTRA_LARGE("extra_large", 1.30f);
 
     companion object {
         fun fromKey(key: String?): AppFontScale =
@@ -29,8 +30,8 @@ fun Context.withAppFontScale(fontScale: AppFontScale): Context {
 }
 
 /**
- * 所有页面的基类：创建前按应用配置包装字体缩放，
- * 从设置页返回时检测到档位变化再重建当前页。
+ * 所有页面的基类：创建前按应用配置包装字体缩放。
+ * 档位切换采用原地更新资源配置并重新填充当前页，不重建 Activity，避免重建瞬间黑屏。
  */
 abstract class BaseActivity : AppCompatActivity() {
     private var appliedFontScale = AppFontScale.STANDARD
@@ -41,11 +42,34 @@ abstract class BaseActivity : AppCompatActivity() {
         super.attachBaseContext(newBase.withAppFontScale(fontScale))
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (AppFontScaleRuntime.current != appliedFontScale) {
-            appliedFontScale = AppFontScaleRuntime.current
-            recreate()
+    /** 设置页切换字体档位时调用：同步运行态与当前页资源，由子类刷新页面内容 */
+    fun applyAppFontScale(fontScale: AppFontScale) {
+        if (appliedFontScale == fontScale) return
+        AppFontScaleRuntime.current = fontScale
+        appliedFontScale = fontScale
+        updateResourcesFontScale(fontScale)
+        onAppFontScaleChanged()
+    }
+
+    override fun onStart() {
+        val runtimeScale = AppFontScaleRuntime.current
+        if (runtimeScale != appliedFontScale) {
+            appliedFontScale = runtimeScale
+            updateResourcesFontScale(runtimeScale)
+            onAppFontScaleChanged()
         }
+        super.onStart()
+    }
+
+    private fun updateResourcesFontScale(fontScale: AppFontScale) {
+        val config = Configuration(resources.configuration)
+        config.fontScale = fontScale.scale
+        @Suppress("DEPRECATION")
+        resources.updateConfiguration(config, resources.displayMetrics)
+    }
+
+    /** 底层页面回到前台前按新字体档位重新填充内容；子页面直接刷新当前页 */
+    protected open fun onAppFontScaleChanged() {
+        recreate()
     }
 }

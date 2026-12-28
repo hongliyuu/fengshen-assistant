@@ -82,6 +82,7 @@
     <string name="font_scale_small">小</string>
     <string name="font_scale_standard">标准</string>
     <string name="font_scale_large">大</string>
+    <string name="font_scale_extra_large">超大</string>
 
     <string name="menu_title">快捷菜单</string>
     <string name="menu_empty_hint">在设置中添加快捷项</string>

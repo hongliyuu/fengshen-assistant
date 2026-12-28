@@ -146,6 +146,15 @@
                         android:paddingEnd="@dimen/theme_option_padding_horizontal"
                         android:text="@string/font_scale_large"
                         style="@style/Widget.Fengshen.SegmentTab" />
+
+                    <TextView
+                        android:id="@+id/fontExtraLarge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="@dimen/theme_option_padding_horizontal"
+                        android:paddingEnd="@dimen/theme_option_padding_horizontal"
+                        android:text="@string/font_scale_extra_large"
+                        style="@style/Widget.Fengshen.SegmentTab" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
