@@ -116,6 +116,7 @@
 - 设置页开关统一使用 `Widget.Fengshen.SettingsSwitch`，禁用态与开启/关闭态颜色由资源控制，不通过整行压暗表达不可用。
 - 搜索框使用 Material `TextInputLayout` + `TextInputEditText`，需要清空能力时设置 `app:endIconMode="clear_text"`。
 - 弹窗统一使用 `MaterialAlertDialogBuilder`；结果提示使用短 Toast 或页面内错误文案。
+- 局域网互传弹窗：内容区使用 `dialog_content_padding_horizontal` / `dialog_content_padding_top`；未启动只显示共享目录和「启动互传」主按钮，启动后显示访问地址、「显示二维码」与「停止互传」按钮；二维码不常驻，通过二级弹窗按需展示。
 
 ## 6. 交互约定
 

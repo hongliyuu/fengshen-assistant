@@ -1,5 +1,6 @@
 package com.fengshen.assistant.core
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.fengshen.assistant.R
+import com.fengshen.assistant.feature.files.FileManagerActivity
+import com.fengshen.assistant.feature.files.FileTransferService
 import com.fengshen.assistant.feature.settings.SettingsActivity
 
 /**
@@ -18,6 +21,8 @@ object NotificationHelper {
     const val CHANNEL_ID = "assistant_service"
     private const val LEGACY_CHANNEL_ID = "assistant"
     const val NOTIFICATION_ID = 1
+    const val FILE_TRANSFER_CHANNEL_ID = "file_transfer"
+    const val FILE_TRANSFER_NOTIFICATION_ID = 2
 
     /** Android 8+ 必须先建通知渠道，否则前台通知不会显示；关闭角标避免桌面图标右上角出现小圆点 */
     fun createChannel(context: Context) {
@@ -51,4 +56,46 @@ object NotificationHelper {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
+
+    fun createFileTransferChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = NotificationChannel(
+            FILE_TRANSFER_CHANNEL_ID,
+            context.getString(R.string.notification_file_transfer_channel_name),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    fun buildFileTransfer(context: Context, sharedPath: String): Notification {
+        val stopIntent = Intent(context, FileTransferService::class.java)
+            .setAction(FileTransferService.ACTION_STOP)
+        val stopPendingIntent = PendingIntent.getService(
+            context,
+            3,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            2,
+            Intent(context, FileManagerActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(context, FILE_TRANSFER_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notification_file_transfer_title))
+            .setContentText(context.getString(R.string.notification_file_transfer_text, sharedPath))
+            .setContentIntent(contentIntent)
+            .addAction(
+                0,
+                context.getString(R.string.notification_file_transfer_stop),
+                stopPendingIntent,
+            )
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
 }

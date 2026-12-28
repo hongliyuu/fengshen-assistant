@@ -109,6 +109,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- 文件互传：前台 HTTP 服务，共享当前目录并支持上传下载 -->
+        <service
+            android:name=".feature.files.FileTransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- 用于执行菜单快捷操作，不读取窗口内容 -->
         <service
             android:name=".app.AssistantAccessibilityService"

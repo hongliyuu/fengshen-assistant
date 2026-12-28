@@ -1,8 +1,12 @@
 package com.fengshen.assistant.feature.files
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.storage.StorageManager
@@ -24,6 +28,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -31,9 +36,16 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.fengshen.assistant.R
+import com.fengshen.assistant.core.LanNetwork
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityFileManagerBinding
+import com.fengshen.assistant.databinding.DialogFileTransferBinding
+import com.fengshen.assistant.databinding.DialogFileTransferQrBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
@@ -57,6 +69,9 @@ class FileManagerActivity : AppCompatActivity() {
     private var renderedBreadcrumbKey: String? = null
     private var updatingSearchText = false
     private var wasSearchActive = false
+    private var transferDialog: AlertDialog? = null
+    private var transferBinding: DialogFileTransferBinding? = null
+    private var transferDialogSharedPath = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +113,7 @@ class FileManagerActivity : AppCompatActivity() {
             if (!handleBackAction()) finish()
         }
         binding.newFolderButton.setOnClickListener { promptNewFolder() }
+        binding.transferButton.setOnClickListener { showTransferDialog() }
         binding.searchButton.setOnClickListener { viewModel.startSearch() }
         binding.cancelSearchButton.setOnClickListener {
             hideKeyboard()
@@ -176,6 +192,15 @@ class FileManagerActivity : AppCompatActivity() {
                                 openFileWithSystem(event.uri, event.mimeType)
                             }
                         }
+                    }
+                }
+                launch {
+                    FileTransferService.state.collect(::updateTransferDialog)
+                }
+                launch {
+                    FileTransferService.events.collect { messageRes ->
+                        transferBinding?.startTransferButton?.isEnabled = true
+                        Toast.makeText(this@FileManagerActivity, messageRes, Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -553,6 +578,122 @@ class FileManagerActivity : AppCompatActivity() {
             .setMessage(message)
             .setPositiveButton(R.string.common_confirm, null)
             .show()
+    }
+
+    private fun showTransferDialog() {
+        if (transferDialog?.isShowing == true) return
+        val dialogBinding = DialogFileTransferBinding.inflate(layoutInflater)
+        transferDialogSharedPath = viewModel.uiState.value.currentPath
+        dialogBinding.startTransferButton.setOnClickListener {
+            val state = viewModel.uiState.value
+            val tab = state.tabs.firstOrNull { it.id == state.selectedTabId }
+            when {
+                tab?.kind == StorageTabKind.ROOT -> {
+                    Toast.makeText(this, R.string.file_manager_transfer_root_not_supported, Toast.LENGTH_SHORT).show()
+                }
+
+                !state.adbAvailable -> {
+                    Toast.makeText(this, R.string.adb_not_available, Toast.LENGTH_SHORT).show()
+                }
+
+                LanNetwork.primaryIpv4().isBlank() -> {
+                    Toast.makeText(this, R.string.file_manager_transfer_no_network, Toast.LENGTH_SHORT).show()
+                }
+
+                else -> {
+                    dialogBinding.startTransferButton.isEnabled = false
+                    FileTransferService.start(this, state.currentPath)
+                }
+            }
+        }
+        dialogBinding.stopTransferButton.setOnClickListener {
+            FileTransferService.stop(this)
+        }
+        dialogBinding.showQrButton.setOnClickListener {
+            val url = FileTransferService.state.value.url
+            if (url.isNotBlank()) showTransferQrDialog(url)
+        }
+        dialogBinding.transferAddressText.setOnClickListener {
+            val url = FileTransferService.state.value.url
+            if (url.isNotBlank()) copyTransferUrl(url)
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.file_manager_transfer_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.file_manager_transfer_close, null)
+            .setOnDismissListener {
+                transferDialog = null
+                transferBinding = null
+                transferDialogSharedPath = ""
+            }
+            .show()
+        transferDialog = dialog
+        transferBinding = dialogBinding
+        updateTransferDialog(FileTransferService.state.value)
+    }
+
+    private fun updateTransferDialog(state: FileTransferState) {
+        val dialogBinding = transferBinding ?: return
+        val running = state.running
+        val sharedPath = if (running) state.sharedPath else transferDialogSharedPath
+        dialogBinding.transferStatusText.setText(
+            if (running) R.string.file_manager_transfer_status_running else R.string.file_manager_transfer_status_stopped,
+        )
+        dialogBinding.transferPathText.text = getString(R.string.file_manager_transfer_shared_path, sharedPath)
+        dialogBinding.startTransferButton.isEnabled = !running
+        dialogBinding.startTransferButton.visibility = if (running) View.GONE else View.VISIBLE
+        dialogBinding.showQrButton.visibility = if (running) View.VISIBLE else View.GONE
+        dialogBinding.stopTransferButton.visibility = if (running) View.VISIBLE else View.GONE
+        val showAddress = running && state.url.isNotBlank()
+        dialogBinding.transferAddressText.visibility = if (showAddress) View.VISIBLE else View.GONE
+        if (showAddress) {
+            dialogBinding.transferAddressText.text =
+                getString(R.string.file_manager_transfer_address, state.url)
+        }
+    }
+
+    private fun copyTransferUrl(url: String) {
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(
+            ClipData.newPlainText(getString(R.string.file_manager_transfer_title), url),
+        )
+        Toast.makeText(this, R.string.file_manager_transfer_url_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showTransferQrDialog(url: String) {
+        val bitmap = generateQrBitmap(url)
+        if (bitmap == null) {
+            Toast.makeText(this, R.string.file_manager_transfer_qr_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val qrBinding = DialogFileTransferQrBinding.inflate(layoutInflater)
+        qrBinding.transferQrImage.setImageBitmap(bitmap)
+        qrBinding.transferQrUrl.text = url
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.file_manager_transfer_qr_title)
+            .setView(qrBinding.root)
+            .setPositiveButton(R.string.file_manager_transfer_close, null)
+            .show()
+    }
+
+    private fun generateQrBitmap(content: String): Bitmap? {
+        val size = resources.getDimensionPixelSize(R.dimen.transfer_qr_size)
+        val hints = mapOf<EncodeHintType, Any>(
+            EncodeHintType.MARGIN to 2,
+            EncodeHintType.CHARACTER_SET to "UTF-8",
+            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+        )
+        return runCatching {
+            val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints)
+            val pixels = IntArray(size * size)
+            for (y in 0 until size) {
+                val offset = y * size
+                for (x in 0 until size) {
+                    pixels[offset + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
+                }
+            }
+            Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+        }.getOrNull()
     }
 
     private fun buildBreadcrumbSegments(tab: StorageTab, currentPath: String): List<Pair<String, String>> {

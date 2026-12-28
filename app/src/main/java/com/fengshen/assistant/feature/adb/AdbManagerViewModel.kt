@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantApp
+import com.fengshen.assistant.core.LanNetwork
 import com.fengshen.assistant.core.LocalAdb
 import com.fengshen.assistant.core.PermissionFlow
 import kotlinx.coroutines.Dispatchers
@@ -17,8 +18,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.Inet4Address
-import java.net.NetworkInterface
 
 /**
  * ADB 管理页状态持有者：统一探测本机 ADB、无线 ADB、权限和网络地址。
@@ -134,33 +133,8 @@ class AdbManagerViewModel(application: Application) : AndroidViewModel(applicati
 
     /** 只取优先级最高的一个局域网地址，热点 ap0 优先 */
     private fun primaryLanEndpoint(): String {
-        val candidates = mutableListOf<Pair<String, String>>()
-        val interfaces = runCatching { NetworkInterface.getNetworkInterfaces() }.getOrNull() ?: return ""
-        while (interfaces.hasMoreElements()) {
-            val networkInterface = interfaces.nextElement()
-            if (!networkInterface.isUp || networkInterface.isLoopback) continue
-            val addresses = networkInterface.inetAddresses
-            while (addresses.hasMoreElements()) {
-                val address = addresses.nextElement()
-                if (address is Inet4Address && !address.isLoopbackAddress) {
-                    val host = address.hostAddress ?: continue
-                    candidates += networkInterface.name.orEmpty() to host
-                }
-            }
-        }
-        val host = candidates
-            .sortedWith(compareBy<Pair<String, String>> { interfacePriority(it.first) }.thenBy { it.second })
-            .firstOrNull()
-            ?.second
-            ?: return ""
-        return "$host:${LocalAdb.PORT}"
-    }
-
-    private fun interfacePriority(name: String): Int = when {
-        name.startsWith("ap") -> 0
-        name.startsWith("wlan") -> 1
-        name.startsWith("eth") -> 2
-        else -> 3
+        val host = LanNetwork.primaryIpv4()
+        return if (host.isBlank()) "" else "$host:${LocalAdb.PORT}"
     }
 
     private data class Snapshot(

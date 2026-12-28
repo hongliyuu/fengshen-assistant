@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/dialog_content_padding_horizontal"
+    android:paddingTop="@dimen/dialog_content_padding_top"
+    android:paddingEnd="@dimen/dialog_content_padding_horizontal"
+    android:paddingBottom="@dimen/dialog_content_padding_top">
+
+    <TextView
+        android:id="@+id/transferStatusText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/TextAppearance.Fengshen.Label" />
+
+    <TextView
+        android:id="@+id/transferPathText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        style="@style/TextAppearance.Fengshen.Body" />
+
+    <TextView
+        android:id="@+id/transferAddressText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        style="@style/TextAppearance.Fengshen.Label" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/startTransferButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/file_manager_transfer_start"
+            style="@style/Widget.Fengshen.Button" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/showQrButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="@string/file_manager_transfer_show_qr"
+            android:visibility="gone"
+            style="@style/Widget.Fengshen.Button.Outlined" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/stopTransferButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="@string/file_manager_transfer_stop"
+            android:visibility="gone"
+            style="@style/Widget.Fengshen.Button.Outlined" />
+    </LinearLayout>
+</LinearLayout>
