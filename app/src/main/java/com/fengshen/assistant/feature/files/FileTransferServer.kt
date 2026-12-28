@@ -146,6 +146,18 @@ class FileTransferServer(
                         handleUpload(request, output)
                     }
 
+                    request.method == "POST" && request.path == "/mkdir" -> {
+                        handleMkdir(request, output)
+                    }
+
+                    request.method == "POST" && request.path == "/rename" -> {
+                        handleRename(request, output)
+                    }
+
+                    request.method == "POST" && request.path == "/delete" -> {
+                        handleDelete(request, output)
+                    }
+
                     else -> respondText(output, 404, "Not Found", "页面不存在")
                 }
             } catch (_: Throwable) {
@@ -220,11 +232,16 @@ class FileTransferServer(
             return
         }
         val directory = absolutePath(relativePath)
-        val entries = listDirectory(relativePath) ?: run {
+        val searchQuery = request.query["q"].orEmpty().trim()
+        val entries = if (searchQuery.isEmpty()) {
+            listDirectory(relativePath)
+        } else {
+            searchDirectory(relativePath, searchQuery)
+        } ?: run {
             respondText(output, 404, "Not Found", "无法读取目录")
             return
         }
-        val html = buildIndexHtml(relativePath, directory, entries)
+        val html = buildIndexHtml(relativePath, directory, entries, searchQuery)
         respondText(output, 200, "OK", html, "text/html; charset=utf-8")
     }
 
@@ -232,27 +249,44 @@ class FileTransferServer(
         relativePath: String,
         directory: String,
         entries: List<TransferEntry>,
+        searchQuery: String,
     ): String {
         val parent = if (relativePath.isEmpty()) null else relativePath.substringBeforeLast('/', "")
+        val searching = searchQuery.isNotEmpty()
         val rows = buildString {
-            if (relativePath.isNotEmpty() && parent != null) {
+            if (!searching && relativePath.isNotEmpty() && parent != null) {
                 val parentHref = if (parent.isEmpty()) "/" else "/?path=${encodeQuery(parent)}"
-                append("<tr><td><a href=\"").append(parentHref).append("\">..</a></td><td>-</td></tr>")
+                append("<tr><td><a class=\"parent\" href=\"").append(parentHref)
+                    .append("\">↑ 返回上一级</a></td><td class=\"detail\">上一级目录</td><td></td></tr>")
             }
             entries.forEach { entry ->
                 val encoded = encodeQuery(entry.relativePath)
-                if (entry.isDirectory) {
-                    append("<tr><td><a href=\"/?path=").append(encoded).append("\">")
-                        .append(htmlEscape(entry.name)).append("/</a></td><td>-</td></tr>")
+                val displayName = if (searching) {
+                    entry.relativePath + if (entry.isDirectory) "/" else ""
+                } else {
+                    entry.name + if (entry.isDirectory) "/" else ""
+                }
+                val link = if (entry.isDirectory) "/?path=$encoded" else "/download?path=$encoded"
+                val detail = if (entry.isDirectory) {
+                    "文件夹"
                 } else {
                     val size = formatSize(entry.sizeBytes)
                     val time = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA)
                         .format(Date(entry.modifiedEpochSec * 1000L))
-                    append("<tr><td><a class=\"file\" href=\"/download?path=").append(encoded).append("\">")
-                        .append(htmlEscape(entry.name)).append("</a></td><td>")
-                        .append(size).append("<br><span class=\"time\">").append(time)
-                        .append("</span></td></tr>")
+                    "$size<br><span class=\"time\">$time</span>"
                 }
+                append("<tr><td><a class=\"")
+                    .append(if (entry.isDirectory) "folder" else "file")
+                    .append("\" href=\"").append(link).append("\">")
+                    .append(htmlEscape(displayName)).append("</a></td><td class=\"detail\">")
+                    .append(detail).append("</td><td class=\"actions\">")
+                    .append("<button class=\"mini\" data-path=\"").append(htmlEscape(entry.relativePath))
+                    .append("\" data-name=\"").append(htmlEscape(entry.name))
+                    .append("\" onclick=\"renameEntry(this.dataset.path, this.dataset.name)\">重命名</button>")
+                    .append("<button class=\"mini danger\" data-path=\"").append(htmlEscape(entry.relativePath))
+                    .append("\" data-name=\"").append(htmlEscape(entry.name))
+                    .append("\" onclick=\"deleteEntry(this.dataset.path, this.dataset.name)\">删除</button>")
+                    .append("</td></tr>")
             }
         }
         val displayPath = if (relativePath.isEmpty()) {
@@ -260,6 +294,19 @@ class FileTransferServer(
         } else {
             "${sharedRoot.trimEnd('/')}/$relativePath"
         }
+        val searchTip = if (searching) {
+            "<div class=\"sub\">搜索“${htmlEscape(searchQuery)}”的结果：${entries.size} 项</div>"
+        } else {
+            ""
+        }
+        val clearSearch = if (searching) {
+            "<a class=\"clear\" href=\"/?path=${encodeQuery(relativePath)}\">清除</a>"
+        } else {
+            ""
+        }
+        val emptyText = if (searching) "没有匹配的文件或文件夹" else "目录为空"
+        val currentPathEscaped = htmlEscape(relativePath)
+        val searchQueryEscaped = htmlEscape(searchQuery)
         return """
             <!doctype html>
             <html lang="zh-CN">
@@ -269,30 +316,52 @@ class FileTransferServer(
             <title>风神助手 - 文件互传</title>
             <style>
             *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#1b2430;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-            .wrap{max-width:920px;margin:0 auto;padding:20px}
+            .wrap{max-width:1000px;margin:0 auto;padding:20px}
             h1{font-size:22px;margin:0 0 8px}.path{color:#5f6b7a;font-size:14px;word-break:break-all}
-            .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
-            .upload{display:inline-block;background:#246bfd;color:#fff;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:15px}
+            .sub{color:#5f6b7a;font-size:14px;margin-top:6px}
+            .bar{display:flex;flex-wrap:wrap;align-items:center;margin:16px 0 12px}
+            .btn,.upload{display:inline-flex;align-items:center;justify-content:center;height:40px;min-width:120px;padding:0 16px;border-radius:10px;border:0;font:inherit;font-size:14px;line-height:1;cursor:pointer;white-space:nowrap}
+            .upload{background:#246bfd;color:#fff;margin-right:12px}
+            .btn{background:#e8eefb;color:#1b56d6}
             .upload input{display:none}
-            .status{font-size:14px;color:#5f6b7a}
-            table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,80,.06)}
-            th,td{text-align:left;padding:13px 16px;border-bottom:1px solid #edf0f4;font-size:15px}
+            .search-row{display:flex;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+            .search-input{flex:1;min-width:180px;height:40px;border:1px solid #d7deea;border-radius:10px;padding:0 12px;margin-right:10px;font-size:14px;background:#fff;color:#1b2430}
+            .search-row .btn{flex:none;margin-right:10px}
+            .clear{font-size:14px;color:#1b56d6;text-decoration:none;white-space:nowrap}
+            .status{font-size:14px;color:#5f6b7a;margin-left:16px}
+            .table-wrap{overflow-x:auto}
+            table{width:100%;min-width:620px;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,80,.06)}
+            th,td{text-align:left;padding:13px 16px;border-bottom:1px solid #edf0f4;font-size:15px;vertical-align:middle}
             th{background:#f8fafc;color:#5f6b7a;font-weight:500}
             tr:last-child td{border-bottom:0}a{color:#1b56d6;text-decoration:none}a:hover{text-decoration:underline}
-            .file{font-weight:500}.time{font-size:12px;color:#8a96a6}td:last-child{width:120px;white-space:nowrap;color:#5f6b7a}
+            td:first-child{word-break:break-all}.file,.folder,.parent{font-weight:500}.folder{color:#1b56d6}.parent{color:#1b56d6}
+            .time{font-size:12px;color:#8a96a6}.detail{width:120px;white-space:nowrap;color:#5f6b7a}
+            .actions{width:170px;white-space:nowrap}
+            .mini{background:#eef2f7;border:0;border-radius:8px;padding:6px 10px;margin-right:6px;font-size:13px;color:#2c3a4b;cursor:pointer}
+            .mini.danger{color:#c73535;background:#fdeeee}.mini:last-child{margin-right:0}
             .empty{text-align:center;color:#8a96a6;padding:28px}
             </style>
             </head>
             <body><div class="wrap">
             <h1>文件互传</h1>
             <div class="path">共享目录：${htmlEscape(displayPath)}</div>
+            $searchTip
             <div class="bar">
               <label class="upload">选择文件上传<input id="picker" type="file" multiple onchange="uploadFiles(this.files)"></label>
+              <button class="btn" type="button" onclick="createFolder()">新建文件夹</button>
               <span id="status" class="status"></span>
             </div>
-            <table><thead><tr><th>名称</th><th>大小 / 时间</th></tr></thead><tbody>
-            ${rows.ifEmpty { "<tr><td colspan=\"2\" class=\"empty\">目录为空</td></tr>" }}
+            <form class="search-row" method="get" action="/">
+              <input type="hidden" name="path" value="$currentPathEscaped">
+              <input class="search-input" type="search" name="q" value="$searchQueryEscaped" placeholder="搜索当前目录">
+              <button class="btn" type="submit">搜索</button>
+              $clearSearch
+            </form>
+            <div class="table-wrap">
+            <table><thead><tr><th>名称</th><th>大小 / 时间</th><th>操作</th></tr></thead><tbody>
+            ${rows.ifEmpty { "<tr><td colspan=\"3\" class=\"empty\">$emptyText</td></tr>" }}
             </tbody></table>
+            </div>
             </div>
             <script>
             const currentPath = new URLSearchParams(location.search).get('path') || '';
@@ -315,6 +384,36 @@ class FileTransferServer(
               }
               status.textContent = '上传完成，正在刷新…';
               location.reload();
+            }
+            async function postAction(url, failText) {
+              try {
+                const res = await fetch(url, { method: 'POST' });
+                if (!res.ok) {
+                  alert(failText + '：' + (await res.text()));
+                  return false;
+                }
+                return true;
+              } catch (e) {
+                alert(failText + '：网络错误');
+                return false;
+              }
+            }
+            async function createFolder() {
+              const name = prompt('请输入新文件夹名称');
+              if (name === null) return;
+              const ok = await postAction('/mkdir?path=' + encodeURIComponent(currentPath) + '&name=' + encodeURIComponent(name), '新建失败');
+              if (ok) location.reload();
+            }
+            async function renameEntry(path, currentName) {
+              const name = prompt('请输入新名称', currentName);
+              if (name === null || name === currentName) return;
+              const ok = await postAction('/rename?target=' + encodeURIComponent(path) + '&name=' + encodeURIComponent(name), '重命名失败');
+              if (ok) location.reload();
+            }
+            async function deleteEntry(path, name) {
+              if (!confirm('确定删除「' + name + '」吗？此操作不可恢复。')) return;
+              const ok = await postAction('/delete?target=' + encodeURIComponent(path), '删除失败');
+              if (ok) location.reload();
             }
             </script></body></html>
         """.trimIndent()
@@ -425,6 +524,145 @@ class FileTransferServer(
             respondText(output, 400, "Bad Request", "上传中断")
         } finally {
             temp.delete()
+        }
+    }
+
+    private fun handleMkdir(request: HttpRequest, output: OutputStream) {
+        val relativePath = normalizeRelative(request.query["path"].orEmpty())
+        val name = sanitizeUploadName(request.query["name"].orEmpty())
+        if (relativePath == null || name == null) {
+            respondText(output, 400, "Bad Request", "参数无效")
+            return
+        }
+        val directory = absolutePath(relativePath)
+        val dirExists = LocalAdb.execShell(
+            "if [ -d ${shellQuote(directory)} ]; then echo ok; fi",
+            LIST_TIMEOUT_MS,
+        ).getOrNull().orEmpty().contains("ok")
+        if (!dirExists) {
+            respondText(output, 404, "Not Found", "目标目录不存在")
+            return
+        }
+        val existing = listDirectory(relativePath) ?: run {
+            respondText(output, 500, "Internal Server Error", "无法读取目标目录")
+            return
+        }
+        if (existing.any { it.name == name }) {
+            respondText(output, 409, "Conflict", "同名文件或文件夹已存在")
+            return
+        }
+        val destination = joinPath(directory, name)
+        val created = LocalAdb.execShell(
+            "mkdir ${shellQuote(destination)} && echo $MARK_OP_OK",
+            OP_TIMEOUT_MS,
+        ).getOrNull().orEmpty().contains(MARK_OP_OK)
+        if (!created) {
+            respondText(output, 500, "Internal Server Error", "新建文件夹失败")
+            return
+        }
+        respondText(output, 200, "OK", "OK")
+    }
+
+    private fun handleRename(request: HttpRequest, output: OutputStream) {
+        val targetRelative = normalizeRelative(request.query["target"].orEmpty())
+        val newName = sanitizeUploadName(request.query["name"].orEmpty())
+        if (targetRelative.isNullOrEmpty() || newName == null) {
+            respondText(output, 400, "Bad Request", "参数无效")
+            return
+        }
+        val oldName = targetRelative.substringAfterLast('/')
+        if (oldName == newName) {
+            respondText(output, 200, "OK", "OK")
+            return
+        }
+        val parentRelative = targetRelative.substringBeforeLast('/', "")
+        val parentDirectory = absolutePath(parentRelative)
+        val existing = listDirectory(parentRelative) ?: run {
+            respondText(output, 404, "Not Found", "目标目录不存在")
+            return
+        }
+        if (existing.none { it.name == oldName }) {
+            respondText(output, 404, "Not Found", "文件或文件夹不存在")
+            return
+        }
+        if (existing.any { it.name == newName }) {
+            respondText(output, 409, "Conflict", "同名文件或文件夹已存在")
+            return
+        }
+        val source = absolutePath(targetRelative)
+        val destination = joinPath(parentDirectory, newName)
+        val moved = LocalAdb.execShell(
+            "mv ${shellQuote(source)} ${shellQuote(destination)} && echo $MARK_OP_OK",
+            OP_TIMEOUT_MS,
+        ).getOrNull().orEmpty().contains(MARK_OP_OK)
+        if (!moved) {
+            respondText(output, 500, "Internal Server Error", "重命名失败")
+            return
+        }
+        respondText(output, 200, "OK", "OK")
+    }
+
+    private fun handleDelete(request: HttpRequest, output: OutputStream) {
+        val targetRelative = normalizeRelative(request.query["target"].orEmpty())
+        if (targetRelative.isNullOrEmpty()) {
+            respondText(output, 400, "Bad Request", "无法删除共享根目录")
+            return
+        }
+        val target = absolutePath(targetRelative)
+        val exists = LocalAdb.execShell(
+            "if [ -e ${shellQuote(target)} ] || [ -L ${shellQuote(target)} ]; then echo ok; fi",
+            LIST_TIMEOUT_MS,
+        ).getOrNull().orEmpty().contains("ok")
+        if (!exists) {
+            respondText(output, 404, "Not Found", "文件或文件夹不存在")
+            return
+        }
+        val deleted = LocalAdb.execShell(
+            "rm -rf ${shellQuote(target)} && echo $MARK_OP_OK",
+            OP_TIMEOUT_MS,
+        ).getOrNull().orEmpty().contains(MARK_OP_OK)
+        if (!deleted) {
+            respondText(output, 500, "Internal Server Error", "删除失败")
+            return
+        }
+        respondText(output, 200, "OK", "OK")
+    }
+
+    private fun searchDirectory(relativePath: String, query: String): List<TransferEntry>? {
+        val basePath = absolutePath(relativePath)
+        val escaped = query.replace("\\", "\\\\").replace("*", "\\*")
+            .replace("?", "\\?").replace("[", "\\[").replace("]", "\\]")
+        val pattern = "*$escaped*"
+        val command = "if cd ${shellQuote(basePath)} 2>/dev/null; then echo $MARK_DIR_OK; " +
+            "find . -mindepth 1 -iname ${shellQuote(pattern)} 2>/dev/null | head -n 200 | " +
+            "while IFS= read -r f; do stat -Lc '%F|%s|%Y|%n' \"\$f\" 2>/dev/null; done; " +
+            "else echo $MARK_DIR_ERR; fi"
+        val output = LocalAdb.execShell(command, 20_000).getOrNull() ?: return null
+        if (output.contains(MARK_DIR_ERR)) return null
+        val content = output.substringAfter(MARK_DIR_OK, "")
+        val entries = content.lineSequence().mapNotNull { line ->
+            val clean = line.trimEnd('\r')
+            if (clean.isEmpty()) return@mapNotNull null
+            val parts = clean.split("|", limit = 4)
+            if (parts.size < 4) return@mapNotNull null
+            val foundRelative = parts[3].removePrefix("./").trimEnd('/')
+            if (foundRelative.isEmpty()) return@mapNotNull null
+            val fullRelative = if (relativePath.isEmpty()) foundRelative else "$relativePath/$foundRelative"
+            TransferEntry(
+                name = foundRelative.substringAfterLast('/'),
+                relativePath = fullRelative,
+                isDirectory = parts[0].contains("directory", ignoreCase = true),
+                sizeBytes = parts[1].toLongOrNull() ?: 0L,
+                modifiedEpochSec = parts[2].toLongOrNull() ?: 0L,
+            )
+        }.toList()
+        val collator = Collator.getInstance(Locale.CHINA)
+        return entries.sortedWith { first, second ->
+            if (first.isDirectory != second.isDirectory) {
+                if (first.isDirectory) -1 else 1
+            } else {
+                collator.compare(first.relativePath, second.relativePath)
+            }
         }
     }
 
