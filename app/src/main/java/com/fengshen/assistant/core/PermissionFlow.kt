@@ -32,6 +32,12 @@ object PermissionFlow {
      * 不依赖进程内单例，刚授权后也能立即拿到正确状态。
      */
     fun isAccessibilityEnabled(context: Context): Boolean {
+        val enabled = Settings.Secure.getInt(
+            context.contentResolver,
+            "accessibility_enabled",
+            0,
+        ) == 1
+        if (!enabled) return false
         val raw = Settings.Secure.getString(
             context.contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
@@ -105,27 +111,51 @@ object PermissionFlow {
     private suspend fun grantAccessibility(context: Context): Boolean {
         val component = ComponentName(context, AssistantAccessibilityService::class.java)
             .flattenToString()
-        val current = LocalAdb.execShell("settings get secure enabled_accessibility_services")
-            .getOrNull()
-            ?.trim()
-            ?.takeUnless { it.isEmpty() || it == "null" }
-        val services = current
-            ?.split(':')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-        val updated = if (component in services) {
-            services.joinToString(":")
-        } else {
-            (services + component).joinToString(":")
+        repeat(MAX_GRANT_ATTEMPTS) {
+            val current = LocalAdb.execShell("settings get secure enabled_accessibility_services")
+                .getOrNull()
+                ?.trim()
+                ?.takeUnless { it.isEmpty() || it == "null" }
+            val services = current
+                ?.split(':')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+            val others = services.filterNot { it == component }
+            val othersValue = others.joinToString(":")
+            // 先移除本组件制造一次真实值变化，清除系统 Crashed 记录并触发重新绑定
+            val putOthers = if (othersValue.isEmpty()) {
+                LocalAdb.execShell("settings put secure enabled_accessibility_services ''")
+            } else {
+                LocalAdb.execShell("settings put secure enabled_accessibility_services '$othersValue'")
+            }
+            if (putOthers.isFailure) return false
+            // 等待无障碍服务处理完移除事件后再重新加入，间隔过短时 Crashed 记录不会清除
+            delay(REBIND_DELAY_MS)
+            val updated = (others + component).joinToString(":")
+            val putServices =
+                LocalAdb.execShell("settings put secure enabled_accessibility_services '$updated'")
+            if (putServices.isFailure) return false
+            val putEnabled = LocalAdb.execShell("settings put secure accessibility_enabled 1")
+            if (putEnabled.isFailure) return false
+            // 启动瞬间系统可能尚未完成绑定，轮询确认服务真正在线，否则重试一次
+            repeat(BIND_POLL_COUNT) {
+                delay(BIND_POLL_INTERVAL_MS)
+                if (isAccessibilityEnabled(context) && isAccessibilityServiceBound(component)) return true
+            }
         }
-        val putServices = LocalAdb.execShell("settings put secure enabled_accessibility_services $updated")
-        if (putServices.isFailure) return false
-        val putEnabled = LocalAdb.execShell("settings put secure accessibility_enabled 1")
-        if (putEnabled.isFailure) return false
-        delay(AFTER_GRANT_DELAY_MS)
         return isAccessibilityEnabled(context)
     }
 
+    private fun isAccessibilityServiceBound(component: String): Boolean {
+        val output = LocalAdb.execShell("dumpsys activity services $component").getOrNull()
+            ?: return false
+        return output.contains("ServiceRecord{")
+    }
+
     private const val AFTER_GRANT_DELAY_MS = 100L
+    private const val REBIND_DELAY_MS = 600L
+    private const val MAX_GRANT_ATTEMPTS = 3
+    private const val BIND_POLL_COUNT = 4
+    private const val BIND_POLL_INTERVAL_MS = 250L
 }

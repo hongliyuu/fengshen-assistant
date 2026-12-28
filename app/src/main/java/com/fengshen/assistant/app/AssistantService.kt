@@ -33,6 +33,7 @@ class AssistantService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        activeInstance = this
         // Android 要求 startForegroundService 后尽快进入前台，通知渠道必须先创建
         NotificationHelper.createChannel(this)
     }
@@ -86,7 +87,11 @@ class AssistantService : Service() {
                 runCatching { module.onStop() }
             }
         }
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        // 仅当前实例仍有效时移除前台通知，避免旧实例销毁时清掉新实例的前台标志
+        if (activeInstance === this) {
+            activeInstance = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
         super.onDestroy()
     }
 
@@ -94,6 +99,9 @@ class AssistantService : Service() {
 
     companion object {
         private const val TAG = "AssistantService"
+
+        @Volatile
+        private var activeInstance: AssistantService? = null
 
         /** 设置写入 true 或开机检查通过后，由此启动前台服务 */
         fun start(context: Context) {
