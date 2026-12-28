@@ -3,6 +3,7 @@ package com.fengshen.assistant.feature.floatball
 import android.content.Context
 import com.fengshen.assistant.core.AppTheme
 import com.fengshen.assistant.core.FloatBallPosition
+import com.fengshen.assistant.core.FloatBallSizePreview
 import com.fengshen.assistant.core.Module
 import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.SettingsStore
@@ -30,9 +31,11 @@ class FloatBallModule(
     private var startJob: Job? = null
     private var styleJob: Job? = null
     private var sizeJob: Job? = null
+    private var previewJob: Job? = null
     private var themeJob: Job? = null
     private var shortcutsJob: Job? = null
     private var savedPosition: FloatBallPosition? = null
+    private var persistedSizeDp: Int? = null
 
     private val window = FloatBallWindow(
         context = context,
@@ -48,7 +51,21 @@ class FloatBallModule(
             settingsStore.floatBallStyle.collect { style -> window.setStyle(style) }
         }
         sizeJob = scope.launch {
-            settingsStore.floatBallSize.collect { sizeDp -> window.setBallSizeDp(sizeDp) }
+            settingsStore.floatBallSize.collect { sizeDp ->
+                persistedSizeDp = sizeDp
+                if (FloatBallSizePreview.sizeDp.value == null) {
+                    window.setBallSizeDp(sizeDp)
+                }
+            }
+        }
+        previewJob = scope.launch {
+            FloatBallSizePreview.sizeDp.collect { previewDp ->
+                if (previewDp != null) {
+                    window.setBallSizeDp(previewDp)
+                } else {
+                    persistedSizeDp?.let { window.setBallSizeDp(it) }
+                }
+            }
         }
         themeJob = scope.launch {
             settingsStore.appTheme.collect { theme -> window.setDarkTheme(theme == AppTheme.DARK) }
@@ -61,7 +78,9 @@ class FloatBallModule(
             savedPosition = settingsStore.floatBallPosition.first()
             // 首次显示前先取一次主题和大小，避免菜单以默认主题闪一下
             window.setDarkTheme(settingsStore.appTheme.first() == AppTheme.DARK)
-            window.setBallSizeDp(settingsStore.floatBallSize.first())
+            val savedSizeDp = settingsStore.floatBallSize.first()
+            persistedSizeDp = savedSizeDp
+            window.setBallSizeDp(FloatBallSizePreview.sizeDp.value ?: savedSizeDp)
             if (PermissionFlow.canDrawOverlays(context)) {
                 window.show(savedPosition)
             } else {
@@ -80,11 +99,13 @@ class FloatBallModule(
         startJob?.cancel()
         styleJob?.cancel()
         sizeJob?.cancel()
+        previewJob?.cancel()
         themeJob?.cancel()
         shortcutsJob?.cancel()
         startJob = null
         styleJob = null
         sizeJob = null
+        previewJob = null
         themeJob = null
         shortcutsJob = null
     }

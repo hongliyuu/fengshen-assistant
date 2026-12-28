@@ -6,8 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.app.AssistantService
+import com.fengshen.assistant.core.FloatBallSizePreview
 import com.fengshen.assistant.core.FloatBallStyle
 import com.fengshen.assistant.core.PermissionFlow
+import com.fengshen.assistant.core.coerceFloatBallSize
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,6 +38,8 @@ class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(ap
     // 从系统权限页返回后自动继续开启；同一轮开启只主动跳一次无障碍页
     private var pendingEnableAfterSettings = false
     private var accessibilitySettingsRequested = false
+    private var pendingSizeDp: Int? = null
+    private var persistSizeJob: Job? = null
 
     private val _events = MutableSharedFlow<FloatBallSettingsEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<FloatBallSettingsEvent> = _events
@@ -163,13 +169,52 @@ class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch { settingsStore.setFloatBallStyle(style) }
     }
 
-    /** 圆点大小由滑块写入 DataStore，模块监听后实时调整窗口 */
+    /** 拖动滑块时只更新进程内预览，悬浮球立即跟随且不写磁盘 */
     fun onFloatBallSizeChanged(sizeDp: Int) {
-        viewModelScope.launch { settingsStore.setFloatBallSize(sizeDp) }
+        val size = coerceFloatBallSize(sizeDp)
+        if (pendingSizeDp == size) return
+        pendingSizeDp = size
+        FloatBallSizePreview.set(size)
+        // 兼容车机方向盘/键盘调值等没有松手回调的场景，停止变化后再落盘
+        schedulePersistSize()
+    }
+
+    /** 松手时只保存一次最终大小，消除拖动过程中的 DataStore 写入 */
+    fun onFloatBallSizeChangeFinished(sizeDp: Int) {
+        val size = coerceFloatBallSize(sizeDp)
+        pendingSizeDp = size
+        FloatBallSizePreview.set(size)
+        persistSizeJob?.cancel()
+        persistSizeJob = viewModelScope.launch { persistPendingSize() }
+    }
+
+    private fun schedulePersistSize() {
+        persistSizeJob?.cancel()
+        persistSizeJob = viewModelScope.launch {
+            delay(SIZE_PERSIST_DELAY_MS)
+            persistPendingSize()
+        }
+    }
+
+    private suspend fun persistPendingSize() {
+        val size = pendingSizeDp ?: return
+        pendingSizeDp = null
+        settingsStore.setFloatBallSize(size)
+        FloatBallSizePreview.clear()
+    }
+
+    override fun onCleared() {
+        persistSizeJob?.cancel()
+        FloatBallSizePreview.clear()
+        super.onCleared()
     }
 
     private suspend fun enableFloatBall() {
         settingsStore.setFloatBallEnabled(true)
         AssistantService.start(getApplication())
+    }
+
+    private companion object {
+        const val SIZE_PERSIST_DELAY_MS = 300L
     }
 }

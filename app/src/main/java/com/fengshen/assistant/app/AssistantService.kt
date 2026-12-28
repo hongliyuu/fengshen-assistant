@@ -35,10 +35,11 @@ class AssistantService : Service() {
         super.onCreate()
         // Android 要求 startForegroundService 后尽快进入前台，通知渠道必须先创建
         NotificationHelper.createChannel(this)
-        startForeground(NotificationHelper.NOTIFICATION_ID, NotificationHelper.build(this))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // 每次 startForegroundService 都要调用 startForeground，服务已在前台时重复启动也不能省略
+        startForeground(NotificationHelper.NOTIFICATION_ID, NotificationHelper.build(this))
         // 重复 start 时复用已有观察协程，避免同一份模块状态被多次收集
         if (observeJob == null) {
             observeJob = scope.launch { observeModules() }

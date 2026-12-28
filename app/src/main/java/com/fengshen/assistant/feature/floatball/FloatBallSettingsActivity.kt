@@ -13,7 +13,9 @@ import com.fengshen.assistant.core.FloatBallStyle
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityFloatBallSettingsBinding
 import com.fengshen.assistant.feature.shortcuts.ShortcutManagerActivity
+import com.google.android.material.slider.Slider
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * 悬浮球功能页，只负责渲染悬浮球模块自己的状态和转发操作。
@@ -80,8 +82,15 @@ class FloatBallSettingsActivity : AppCompatActivity() {
         binding.optionInk.setOnClickListener { viewModel.onFloatBallStyleSelected(FloatBallStyle.INK) }
 
         binding.ballSizeSlider.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) viewModel.onFloatBallSizeChanged(value.toInt())
+            if (fromUser) viewModel.onFloatBallSizeChanged(value.roundToInt())
         }
+        binding.ballSizeSlider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) = Unit
+
+            override fun onStopTrackingTouch(slider: Slider) {
+                viewModel.onFloatBallSizeChangeFinished(slider.value.roundToInt())
+            }
+        })
     }
 
     private fun collectEvents() {

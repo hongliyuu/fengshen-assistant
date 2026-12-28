@@ -70,19 +70,23 @@ class FloatBallWindow(
         menu.setDarkTheme(dark)
     }
 
-    /** 调整圆点直径，显示中立即更新窗口尺寸并按新尺寸重新裁剪位置 */
+    /** 调整圆点直径，显示中立即更新窗口尺寸并吸附回原来的左右边缘 */
     fun setBallSizeDp(sizeDp: Int) {
         val newSize = dpToPx(coerceFloatBallSize(sizeDp))
         if (newSize == ballSizePx) return
+        val oldSize = ballSizePx
         ballSizePx = newSize
         val ball = view ?: return
         val layoutParams = ball.layoutParams as? WindowManager.LayoutParams ?: return
         val maxX = currentMaxX()
         val maxY = currentMaxY()
+        val snapRight = screenWidth > 0 && layoutParams.x + oldSize / 2 >= screenWidth / 2
+        val targetX = if (snapRight) maxX else 0
+        val targetY = layoutParams.y.coerceIn(0, maxY)
         layoutParams.width = ballSizePx
         layoutParams.height = ballSizePx
-        layoutParams.x = layoutParams.x.coerceIn(0, maxX)
-        layoutParams.y = layoutParams.y.coerceIn(0, maxY)
+        layoutParams.x = targetX
+        layoutParams.y = targetY
         runCatching { windowManager.updateViewLayout(ball, layoutParams) }
     }
 
@@ -107,8 +111,13 @@ class FloatBallWindow(
         val maxY = currentMaxY()
         val defaultX = (screenWidth - ballSizePx - marginPx).coerceAtLeast(0)
         val defaultY = (screenHeight - bottomInset - ballSizePx - marginPx).coerceAtLeast(0)
-        // 优先恢复保存位置，但必须裁剪回当前屏幕和 HvacBar 以上，避免换分辨率后飞出屏幕
-        val initialX = savedPosition?.x?.coerceIn(0, maxX) ?: defaultX
+        // 优先恢复保存位置，但必须裁剪回当前屏幕和 HvacBar 以上，避免换分辨率或改大小后离边
+        val initialX = if (savedPosition != null) {
+            val snapRight = savedPosition.x + ballSizePx / 2 >= screenWidth / 2
+            if (snapRight) maxX else 0
+        } else {
+            defaultX
+        }
         val initialY = savedPosition?.y?.coerceIn(0, maxY) ?: defaultY
 
         // 不抢焦点，避免影响原车交互；LAYOUT_IN_SCREEN 保证坐标按整屏计算

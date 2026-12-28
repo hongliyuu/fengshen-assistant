@@ -215,7 +215,7 @@
                         android:id="@+id/ballSizeSlider"
                         android:layout_width="@dimen/size_slider_width"
                         android:layout_height="wrap_content"
-                        android:stepSize="8"
+                        android:stepSize="1"
                         android:value="80"
                         android:valueFrom="56"
                         android:valueTo="112"
