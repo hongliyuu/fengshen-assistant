@@ -33,9 +33,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:background="@drawable/bg_segment_track"
-        android:orientation="horizontal"
-        android:padding="4dp">
+        style="@style/Widget.Fengshen.SegmentTrack">
 
         <TextView
             android:id="@+id/tabAll"
@@ -82,8 +80,7 @@
             android:hint="@string/app_manager_search_hint"
             android:imeOptions="actionSearch"
             android:inputType="text"
-            android:maxLines="1"
-            android:textSize="16sp" />
+            android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <FrameLayout

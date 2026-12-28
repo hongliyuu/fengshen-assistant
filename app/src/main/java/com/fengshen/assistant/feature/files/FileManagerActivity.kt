@@ -193,6 +193,9 @@ class FileManagerActivity : AppCompatActivity() {
             val selectedColor = ContextCompat.getColor(this, R.color.accent)
             val normalColor = ContextCompat.getColor(this, R.color.text_secondary)
             val tabHeight = resources.getDimensionPixelSize(R.dimen.segment_height)
+            val tabPadding = resources.getDimensionPixelSize(R.dimen.segment_tab_padding_horizontal)
+            val tabIconSize = resources.getDimensionPixelSize(R.dimen.segment_tab_icon_size)
+            val tabIconGap = resources.getDimensionPixelSize(R.dimen.segment_tab_icon_gap)
             state.tabs.forEach { tab ->
                 val selected = tab.id == state.selectedTabId
                 val color = if (selected) selectedColor else normalColor
@@ -202,7 +205,7 @@ class FileManagerActivity : AppCompatActivity() {
                     orientation = LinearLayout.HORIZONTAL
                     isClickable = true
                     isFocusable = true
-                    setPadding(dp(12), 0, dp(12), 0)
+                    setPadding(tabPadding, 0, tabPadding, 0)
                     setBackgroundResource(if (selected) R.drawable.bg_segment_selected else 0)
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     setOnClickListener { viewModel.selectTab(tab.id) }
@@ -212,7 +215,7 @@ class FileManagerActivity : AppCompatActivity() {
                         setImageResource(R.drawable.ic_file_folder)
                         imageTintList = ColorStateList.valueOf(color)
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+                        layoutParams = LinearLayout.LayoutParams(tabIconSize, tabIconSize)
                     },
                 )
                 chip.addView(
@@ -226,7 +229,7 @@ class FileManagerActivity : AppCompatActivity() {
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                         ).apply {
-                            marginStart = dp(6)
+                            marginStart = tabIconGap
                         }
                     },
                 )
@@ -246,6 +249,9 @@ class FileManagerActivity : AppCompatActivity() {
             val secondaryColor = ContextCompat.getColor(this, R.color.text_secondary)
             val currentColor = ContextCompat.getColor(this, R.color.accent)
             val pillHeight = resources.getDimensionPixelSize(R.dimen.file_pill_min_height)
+            val pillPadding = resources.getDimensionPixelSize(R.dimen.file_pill_padding_horizontal)
+            val chevronSize = resources.getDimensionPixelSize(R.dimen.path_chevron_size)
+            val chevronGap = resources.getDimensionPixelSize(R.dimen.path_chevron_gap)
             segments.forEachIndexed { index, (label, path) ->
                 if (index > 0) {
                     binding.breadcrumbContainer.addView(
@@ -253,9 +259,9 @@ class FileManagerActivity : AppCompatActivity() {
                             setImageResource(R.drawable.ic_chevron_right)
                             imageTintList = ColorStateList.valueOf(secondaryColor)
                             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
-                                marginStart = dp(4)
-                                marginEnd = dp(4)
+                            layoutParams = LinearLayout.LayoutParams(chevronSize, chevronSize).apply {
+                                marginStart = chevronGap
+                                marginEnd = chevronGap
                             }
                         },
                     )
@@ -267,7 +273,7 @@ class FileManagerActivity : AppCompatActivity() {
                         maxLines = 1
                         gravity = Gravity.CENTER
                         minHeight = pillHeight
-                        setPadding(dp(14), 0, dp(14), 0)
+                        setPadding(pillPadding, 0, pillPadding, 0)
                         setTextAppearance(R.style.TextAppearance_Fengshen_Label)
                         setTextColor(if (isCurrent) currentColor else secondaryColor)
                         setBackgroundResource(
@@ -454,8 +460,10 @@ class FileManagerActivity : AppCompatActivity() {
             hint = getString(hintRes)
             addView(input)
         }
+        val horizontalPadding = resources.getDimensionPixelSize(R.dimen.dialog_content_padding_horizontal)
+        val topPadding = resources.getDimensionPixelSize(R.dimen.dialog_content_padding_top)
         val container = FrameLayout(this).apply {
-            setPadding(dp(24), dp(8), dp(24), 0)
+            setPadding(horizontalPadding, topPadding, horizontalPadding, 0)
             addView(layout, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         MaterialAlertDialogBuilder(this)
@@ -561,8 +569,6 @@ class FileManagerActivity : AppCompatActivity() {
         imm.hideSoftInputFromWindow(binding.searchInput.windowToken, 0)
         binding.searchInput.clearFocus()
     }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private companion object {
         const val MENU_INSTALL = 1

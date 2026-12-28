@@ -39,7 +39,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 - 车机画布 `1440×1920`、density 160：大字号、高对比、触控目标不小于 76dp，设置页底部留白 220dp 避开 HvacBar
 - 应用首页是功能宫格，每个格子对应一个独立功能模块，点击进入该功能内容页；全局主题与权限放在“设置”模块
 - 功能页使用 ViewModel + UiState + 单向数据流；Activity 只渲染状态、发事件
-- 功能页顶部分段页签统一使用 `bg_segment_track` 大背景轨道 + `bg_segment_selected` 选中项，等宽横向排列；后续新页面沿用
+- 页面与组件样式统一遵循 `docs/UI_STYLE.md`，新增页面先复用其中的 token、样式和交互约定
 - `AssistantService` 是模块启停唯一执行者；UI 只改设置，不直接 `stopService`
 - 悬浮球单击展开快捷菜单，拖动吸边并持久化位置，点外部关闭
 

@@ -145,8 +145,7 @@
                         android:hint="@string/adb_command_hint"
                         android:imeOptions="actionSend"
                         android:inputType="textNoSuggestions"
-                        android:maxLines="1"
-                        android:textSize="16sp" />
+                        android:maxLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
@@ -182,12 +181,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:background="@drawable/bg_command_output"
-                    android:fontFamily="monospace"
                     android:minHeight="120dp"
                     android:padding="16dp"
-                    android:textColor="@color/text_primary"
                     android:textIsSelectable="true"
-                    android:textSize="14sp" />
+                    style="@style/TextAppearance.Fengshen.Code" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
