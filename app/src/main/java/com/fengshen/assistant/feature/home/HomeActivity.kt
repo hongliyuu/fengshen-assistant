@@ -22,6 +22,7 @@ import com.fengshen.assistant.databinding.ActivityHomeBinding
 import com.fengshen.assistant.databinding.ItemHomeTileBinding
 import com.fengshen.assistant.feature.adb.AdbManagerActivity
 import com.fengshen.assistant.feature.apps.AppManagerActivity
+import com.fengshen.assistant.feature.files.FileManagerActivity
 import com.fengshen.assistant.feature.floatball.FloatBallSettingsActivity
 import com.fengshen.assistant.feature.settings.SettingsActivity
 import kotlinx.coroutines.flow.first
@@ -63,6 +64,12 @@ class HomeActivity : AppCompatActivity() {
                 titleRes = R.string.app_manager_title,
             ) {
                 startActivity(Intent(this, AppManagerActivity::class.java))
+            },
+            HomeTile(
+                iconRes = R.drawable.ic_file_manager,
+                titleRes = R.string.file_manager_title,
+            ) {
+                startActivity(Intent(this, FileManagerActivity::class.java))
             },
             HomeTile(
                 iconRes = R.drawable.ic_setting_adb,

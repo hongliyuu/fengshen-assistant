@@ -50,6 +50,8 @@
     <dimen name="segment_height">60dp</dimen>
     <dimen name="segment_radius">20dp</dimen>
     <dimen name="segment_item_radius">16dp</dimen>
+    <dimen name="file_pill_radius">20dp</dimen>
+    <dimen name="file_pill_min_height">40dp</dimen>
     <dimen name="shortcut_row_min_height">80dp</dimen>
     <dimen name="shortcut_icon_container">44dp</dimen>
     <dimen name="shortcut_icon">30dp</dimen>

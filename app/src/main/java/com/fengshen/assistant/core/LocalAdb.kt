@@ -48,10 +48,10 @@ object LocalAdb {
     }
 
     /** 执行单条 shell 命令并返回标准输出；连接或协议失败返回 failure */
-    fun execShell(command: String): Result<String> = runCatching {
+    fun execShell(command: String, timeoutMs: Int = READ_TIMEOUT_MS): Result<String> = runCatching {
         Socket().use { socket ->
             socket.connect(InetSocketAddress(HOST, PORT), CONNECT_TIMEOUT_MS)
-            socket.soTimeout = READ_TIMEOUT_MS
+            socket.soTimeout = timeoutMs
             socket.tcpNoDelay = true
             val input = DataInputStream(socket.getInputStream())
             val output = DataOutputStream(socket.getOutputStream())

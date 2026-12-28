@@ -68,6 +68,11 @@
             android:name=".feature.apps.AppComponentsActivity"
             android:exported="false" />
 
+        <!-- 文件管理：内部存储、根目录、外部存储浏览和文件操作 -->
+        <activity
+            android:name=".feature.files.FileManagerActivity"
+            android:exported="false" />
+
         <!-- 悬浮球功能页：开关、快捷菜单管理、样式和大小 -->
         <activity
             android:name=".feature.floatball.FloatBallSettingsActivity"
