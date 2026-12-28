@@ -7,7 +7,10 @@ import com.fengshen.assistant.core.LocalAdb
 data class AdbManagerUiState(
     val loading: Boolean = true,
     val adbState: LocalAdb.State = LocalAdb.State.UNREACHABLE,
+    val adbEnabled: Boolean = false,
+    val hasRoot: Boolean = false,
     val wirelessEnabled: Boolean = false,
+    val toggleInProgress: Boolean = false,
     val lanEndpoint: String = "",
     val overlayGranted: Boolean = false,
     val accessibilityGranted: Boolean = false,
