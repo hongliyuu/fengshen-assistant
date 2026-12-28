@@ -146,6 +146,27 @@
                         android:text="@string/app_detail_uninstall"
                         style="@style/Widget.Fengshen.Button.Outlined" />
                 </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonExtractApk"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/app_detail_extract_apk"
+                        style="@style/Widget.Fengshen.Button.Outlined" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -191,6 +212,70 @@
                     android:id="@+id/rowIpo"
                     layout="@layout/item_setting_toggle" />
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:id="@+id/storageSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_section"
+                android:text="@string/app_detail_section_storage"
+                style="@style/TextAppearance.Fengshen.SectionLabel" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_item_gap"
+                style="@style/Widget.Fengshen.Card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_card">
+
+                    <include
+                        android:id="@+id/rowApkSize"
+                        layout="@layout/item_storage_row" />
+
+                    <include
+                        android:id="@+id/rowDataSize"
+                        layout="@layout/item_storage_row" />
+
+                    <include
+                        android:id="@+id/rowCacheSize"
+                        layout="@layout/item_storage_row" />
+
+                    <include
+                        android:id="@+id/rowTotalSize"
+                        layout="@layout/item_storage_row" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonClearCache"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/app_detail_clear_cache"
+                        style="@style/Widget.Fengshen.Button.Outlined" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/componentsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_section"
+            style="@style/Widget.Fengshen.Card">
+
+            <include
+                android:id="@+id/rowComponents"
+                layout="@layout/item_setting_link" />
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

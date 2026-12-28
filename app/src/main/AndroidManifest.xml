@@ -63,6 +63,11 @@
             android:name=".feature.apps.AppDetailActivity"
             android:exported="false" />
 
+        <!-- 应用组件只读列表 -->
+        <activity
+            android:name=".feature.apps.AppComponentsActivity"
+            android:exported="false" />
+
         <!-- 悬浮球功能页：开关、快捷菜单管理、样式和大小 -->
         <activity
             android:name=".feature.floatball.FloatBallSettingsActivity"

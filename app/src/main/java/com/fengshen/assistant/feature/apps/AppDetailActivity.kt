@@ -1,6 +1,8 @@
 package com.fengshen.assistant.feature.apps
 
+import android.content.Intent
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.Toast
@@ -14,6 +16,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.fengshen.assistant.R
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.databinding.ActivityAppDetailBinding
+import com.fengshen.assistant.databinding.ItemSettingLinkBinding
 import com.fengshen.assistant.databinding.ItemSettingToggleBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -79,6 +82,27 @@ class AppDetailActivity : AppCompatActivity() {
         binding.rowBackground.rowDescription.setText(R.string.app_detail_permission_background_desc)
         binding.rowDeviceIdle.rowDescription.setText(R.string.app_detail_permission_deviceidle_desc)
         binding.rowIpo.rowDescription.setText(R.string.app_detail_permission_ipo_desc)
+        binding.rowApkSize.storageLabel.setText(R.string.app_detail_storage_apk)
+        binding.rowDataSize.storageLabel.setText(R.string.app_detail_storage_data)
+        binding.rowCacheSize.storageLabel.setText(R.string.app_detail_storage_cache)
+        binding.rowTotalSize.storageLabel.setText(R.string.app_detail_storage_total)
+        bindLinkRow(
+            row = binding.rowComponents,
+            iconRes = R.drawable.ic_setting_apps,
+            titleRes = R.string.app_detail_components,
+            descriptionRes = R.string.app_detail_components_desc,
+        )
+    }
+
+    private fun bindLinkRow(
+        row: ItemSettingLinkBinding,
+        iconRes: Int,
+        @StringRes titleRes: Int,
+        @StringRes descriptionRes: Int,
+    ) {
+        row.icon.setImageResource(iconRes)
+        row.rowTitle.setText(titleRes)
+        row.rowDescription.setText(descriptionRes)
     }
 
     private fun bindToggleRow(
@@ -117,6 +141,22 @@ class AppDetailActivity : AppCompatActivity() {
                 R.string.app_detail_uninstall_confirm,
             ) { viewModel.onUninstallRequested() }
         }
+        binding.buttonExtractApk.setOnClickListener { viewModel.onExtractApkRequested() }
+        binding.buttonClearCache.setOnClickListener {
+            confirm(
+                R.string.app_detail_clear_cache,
+                R.string.app_detail_clear_cache_confirm,
+            ) { viewModel.onClearCacheRequested() }
+        }
+        binding.rowComponents.root.setOnClickListener {
+            val packageName = viewModel.uiState.value.packageName
+            if (packageName.isNotEmpty()) {
+                startActivity(
+                    Intent(this, AppComponentsActivity::class.java)
+                        .putExtra(AppComponentsActivity.EXTRA_PACKAGE_NAME, packageName),
+                )
+            }
+        }
     }
 
     private fun bindRowClick(row: ItemSettingToggleBinding) {
@@ -132,6 +172,10 @@ class AppDetailActivity : AppCompatActivity() {
                     when (event) {
                         is AppDetailEvent.ShowMessage -> {
                             Toast.makeText(this@AppDetailActivity, event.messageRes, Toast.LENGTH_SHORT).show()
+                        }
+
+                        is AppDetailEvent.ShowMessageText -> {
+                            Toast.makeText(this@AppDetailActivity, event.message, Toast.LENGTH_SHORT).show()
                         }
 
                         is AppDetailEvent.LaunchApp -> startActivity(event.intent)
@@ -152,13 +196,20 @@ class AppDetailActivity : AppCompatActivity() {
 
     private fun render(state: AppDetailUiState) {
         binding.appLabel.text = state.label
-        binding.appPackage.text = state.packageName
+        binding.appPackage.text = if (state.versionName.isNotBlank()) {
+            getString(R.string.app_detail_package_version, state.packageName, state.versionName)
+        } else {
+            state.packageName
+        }
         binding.appIcon.setImageDrawable(
             state.icon ?: ContextCompat.getDrawable(this, R.drawable.ic_setting_apps),
         )
-        binding.appStateText.setText(
+        val stateText = getString(
             if (state.stopped) R.string.app_detail_state_stopped else R.string.app_detail_state_normal,
         )
+        binding.appStateText.text = state.memoryUsageMb?.takeIf { it > 0 }?.let { memoryMb ->
+            "$stateText ${getString(R.string.app_detail_memory_suffix, memoryMb)}"
+        } ?: stateText
         binding.detailHint.setText(
             if (state.isCoreSystem) R.string.app_detail_core_system_hint else R.string.adb_unavailable_hint,
         )
@@ -177,6 +228,35 @@ class AppDetailActivity : AppCompatActivity() {
         binding.buttonClearData.isEnabled = state.adbAvailable && canOperate
         binding.buttonUninstall.visibility = if (state.isSystem) View.GONE else View.VISIBLE
         binding.buttonUninstall.isEnabled = state.adbAvailable && canOperate
+        binding.buttonExtractApk.visibility = if (state.installed) View.VISIBLE else View.GONE
+        binding.buttonExtractApk.isEnabled = state.installed && state.adbAvailable && !state.saving
+
+        binding.storageSection.visibility = if (state.installed) View.VISIBLE else View.GONE
+        binding.componentsCard.visibility = if (state.installed) View.VISIBLE else View.GONE
+        binding.rowApkSize.storageValue.text = formatStorageBytes(state.apkSizeBytes)
+        val pendingText = getString(R.string.app_detail_storage_loading)
+        binding.rowDataSize.storageValue.text = if (state.storageLoading) {
+            pendingText
+        } else {
+            formatStorageBytes(state.dataSizeBytes)
+        }
+        binding.rowCacheSize.storageValue.text = if (state.storageLoading) {
+            pendingText
+        } else {
+            formatStorageBytes(state.cacheSizeBytes)
+        }
+        val totalBytes = if (state.apkSizeBytes != null && state.dataSizeBytes != null && state.cacheSizeBytes != null) {
+            state.apkSizeBytes + state.dataSizeBytes + state.cacheSizeBytes
+        } else {
+            null
+        }
+        binding.rowTotalSize.storageValue.text = if (state.storageLoading) {
+            pendingText
+        } else {
+            formatStorageBytes(totalBytes)
+        }
+        binding.buttonClearCache.isEnabled = state.adbAvailable && canOperate &&
+            !state.storageLoading && (state.cacheSizeBytes ?: 0L) > 0L
 
         val canPermission = state.adbAvailable && canOperate
         bindSwitch(
@@ -234,6 +314,10 @@ class AppDetailActivity : AppCompatActivity() {
             onCheckedChange(isChecked)
         }
     }
+
+    private fun formatStorageBytes(bytes: Long?): String =
+        bytes?.let { Formatter.formatShortFileSize(this, it) }
+            ?: getString(R.string.app_detail_storage_unavailable)
 
     private fun confirm(
         @StringRes titleRes: Int,

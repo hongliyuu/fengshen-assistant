@@ -24,17 +24,24 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 data class AppDetailUiState(
     val loading: Boolean = true,
     val adbAvailable: Boolean = false,
     val packageName: String = "",
     val label: String = "",
+    val versionName: String = "",
     val icon: Drawable? = null,
     val installed: Boolean = true,
     val isSystem: Boolean = false,
     val isCoreSystem: Boolean = false,
     val stopped: Boolean = false,
+    val memoryUsageMb: Int? = null,
+    val apkSizeBytes: Long? = null,
+    val dataSizeBytes: Long? = null,
+    val cacheSizeBytes: Long? = null,
+    val storageLoading: Boolean = false,
     val hasBootReceiver: Boolean = false,
     val bootStartEnabled: Boolean = false,
     val hasAccessibilityService: Boolean = false,
@@ -48,6 +55,7 @@ data class AppDetailUiState(
 
 sealed interface AppDetailEvent {
     data class ShowMessage(@param:StringRes val messageRes: Int) : AppDetailEvent
+    data class ShowMessageText(val message: String) : AppDetailEvent
     data class LaunchApp(val intent: Intent) : AppDetailEvent
     data object Finished : AppDetailEvent
 }
@@ -72,33 +80,50 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         val packageName = targetPackage
         if (packageName.isEmpty()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(loading = true) }
+            _uiState.update { it.copy(loading = true, memoryUsageMb = null, storageLoading = false) }
             val local = withContext(Dispatchers.IO) { loadLocalInfo(packageName) }
             _uiState.update {
                 it.copy(
                     packageName = packageName,
                     label = local.label,
+                    versionName = local.versionName,
                     icon = local.icon,
                     installed = local.installed,
                     isSystem = local.isSystem,
                     isCoreSystem = local.isCoreSystem,
+                    apkSizeBytes = local.apkSizeBytes,
+                    dataSizeBytes = null,
+                    cacheSizeBytes = null,
                     hasBootReceiver = local.hasBootReceiver,
                     bootStartEnabled = local.bootStartEnabled,
                     hasAccessibilityService = local.hasAccessibilityService,
                 )
             }
             val remote = withContext(Dispatchers.IO) { loadRemoteState(packageName, local.installed) }
+            val storageLoading = remote.adbAvailable && local.installed
             _uiState.update {
                 it.copy(
                     loading = false,
                     adbAvailable = remote.adbAvailable,
                     stopped = remote.stopped,
+                    memoryUsageMb = remote.memoryUsageMb,
+                    storageLoading = storageLoading,
                     overlayAllowed = remote.overlayAllowed,
                     backgroundAllowed = remote.backgroundAllowed,
                     deviceIdleWhitelisted = remote.deviceIdleWhitelisted,
                     accessibilityEnabled = remote.accessibilityEnabled,
                     ipoWhitelisted = remote.ipoWhitelisted,
                 )
+            }
+            if (storageLoading) {
+                val storage = withContext(Dispatchers.IO) { loadStorageInfo(packageName) }
+                _uiState.update {
+                    it.copy(
+                        storageLoading = false,
+                        dataSizeBytes = storage?.dataBytes,
+                        cacheSizeBytes = storage?.cacheBytes,
+                    )
+                }
             }
         }
     }
@@ -154,6 +179,39 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
     fun onClearDataRequested() = runOperation {
         val output = LocalAdb.execShell("pm clear ${shellQuote(targetPackage)}").getOrNull().orEmpty()
         output.contains("Success", ignoreCase = true)
+    }
+
+    fun onClearCacheRequested() {
+        if ((_uiState.value.cacheSizeBytes ?: 0L) <= 0L) return
+        runOperation {
+            clearCacheForPackage(targetPackage)
+        }
+    }
+
+    fun onExtractApkRequested() {
+        val state = _uiState.value
+        if (state.saving || !state.installed) return
+        if (!state.adbAvailable) {
+            _events.tryEmit(AppDetailEvent.ShowMessage(R.string.adb_not_available))
+            return
+        }
+        _uiState.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                extractApkForPackage(state.packageName, state.versionName)
+            }
+            _uiState.update { it.copy(saving = false) }
+            result.fold(
+                onSuccess = { savedPath ->
+                    val message = getApplication<Application>()
+                        .getString(R.string.app_detail_extract_success, savedPath)
+                    _events.tryEmit(AppDetailEvent.ShowMessageText(message))
+                },
+                onFailure = {
+                    _events.tryEmit(AppDetailEvent.ShowMessage(R.string.app_detail_extract_failed))
+                },
+            )
+        }
     }
 
     fun onUninstallRequested() {
@@ -226,6 +284,16 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         val label = appInfo?.let {
             runCatching { pm.getApplicationLabel(it).toString() }.getOrDefault(packageName)
         } ?: packageName
+        val versionName = appInfo?.let {
+            runCatching { pm.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+        }.orEmpty()
+        val apkSizeBytes = appInfo?.let { info ->
+            val apkPaths = buildList {
+                add(info.sourceDir)
+                info.splitSourceDirs?.let { addAll(it) }
+            }
+            apkPaths.distinct().sumOf { path -> runCatching { File(path).length() }.getOrDefault(0L) }
+        } ?: 0L
         val icon = appInfo?.let { runCatching { it.loadIcon(pm) }.getOrNull() }
         val isSystem = appInfo != null &&
             (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
@@ -244,10 +312,12 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         }
         return LocalInfo(
             label = label,
+            versionName = versionName,
             icon = icon,
             installed = installed,
             isSystem = isSystem,
             isCoreSystem = isCoreSystem,
+            apkSizeBytes = if (installed) apkSizeBytes else null,
             hasBootReceiver = hasBootReceiver,
             bootStartEnabled = bootStartEnabled,
             hasAccessibilityService = hasAccessibilityService,
@@ -272,6 +342,8 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
             "getprop ${IpoWhitelist.PROP}",
             "echo $MARK_PKG",
             "dumpsys package $quotedPackage | grep 'stopped='",
+            "echo $MARK_MEM",
+            "dumpsys meminfo $quotedPackage | grep -m1 'TOTAL PSS'",
             "echo $MARK_END",
         ).joinToString("; ")
         val output = LocalAdb.execShell(command).getOrNull().orEmpty()
@@ -283,7 +355,8 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         val accEnabled = section(output, MARK_ACC_ENABLED, MARK_ACC_SERVICES)
         val accServices = section(output, MARK_ACC_SERVICES, MARK_IPO)
         val ipoProp = section(output, MARK_IPO, MARK_PKG)
-        val packageDump = section(output, MARK_PKG, MARK_END)
+        val packageDump = section(output, MARK_PKG, MARK_MEM)
+        val memoryDump = section(output, MARK_MEM, MARK_END)
         return RemoteState(
             adbAvailable = true,
             stopped = if (installed) {
@@ -296,6 +369,7 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
             } else {
                 false
             },
+            memoryUsageMb = parseMemoryPssMb(memoryDump),
             overlayAllowed = Regex("""(?i)\ballow\b""").containsMatchIn(overlay),
             backgroundAllowed = Regex("""(?i)\ballow\b""").containsMatchIn(background),
             deviceIdleWhitelisted = parseDeviceIdleWhitelisted(idle, packageName),
@@ -311,6 +385,90 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         val endIndex = output.indexOf(end, contentStart)
         if (endIndex < 0) return ""
         return output.substring(contentStart, endIndex).trim()
+    }
+
+    private fun parseMemoryPssMb(output: String): Int? {
+        val kb = Regex("""TOTAL PSS:\s*(\d+)""")
+            .find(output)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toLongOrNull()
+            ?: return null
+        return ((kb + 512) / 1024).toInt()
+    }
+
+    private fun loadStorageInfo(packageName: String): StorageInfo? {
+        val internalDir = "/data/user/0/$packageName"
+        val externalDir = "/sdcard/Android/data/$packageName"
+        val internalCachePrefix = shellQuote("$internalDir/cache/")
+        val externalCachePrefix = shellQuote("$externalDir/cache/")
+        val command = listOf(
+            "echo $MARK_DU_INT",
+            "du -sk ${shellQuote(internalDir)} 2>/dev/null",
+            "echo $MARK_DU_CACHE",
+            "du -sk ${internalCachePrefix}* ${internalCachePrefix}.[!.]* ${internalCachePrefix}..?* 2>/dev/null",
+            "echo $MARK_DU_EXT",
+            "du -sk ${shellQuote(externalDir)} 2>/dev/null",
+            "echo $MARK_DU_EXT_CACHE",
+            "du -sk ${externalCachePrefix}* ${externalCachePrefix}.[!.]* ${externalCachePrefix}..?* 2>/dev/null",
+            "echo $MARK_DU_END",
+        ).joinToString("; ")
+        val output = LocalAdb.execShell(command).getOrNull().orEmpty()
+        if (!output.contains(MARK_DU_END)) return null
+        val internalTotal = parseDuKb(section(output, MARK_DU_INT, MARK_DU_CACHE))
+        val internalCache = parseDuKb(section(output, MARK_DU_CACHE, MARK_DU_EXT))
+        val externalTotal = parseDuKb(section(output, MARK_DU_EXT, MARK_DU_EXT_CACHE))
+        val externalCache = parseDuKb(section(output, MARK_DU_EXT_CACHE, MARK_DU_END))
+        val cacheBytes = internalCache + externalCache
+        val dataBytes = maxOf(0L, internalTotal + externalTotal - cacheBytes)
+        return StorageInfo(dataBytes = dataBytes, cacheBytes = cacheBytes)
+    }
+
+    private fun parseDuKb(output: String): Long {
+        val totalKb = output.lineSequence()
+            .mapNotNull { line ->
+                line.trim()
+                    .takeIf { it.isNotEmpty() }
+                    ?.split(Regex("\\s+"))
+                    ?.firstOrNull()
+                    ?.toLongOrNull()
+            }
+            .sum()
+        return totalKb * 1024
+    }
+
+    private fun clearCacheForPackage(packageName: String): Boolean {
+        val paths = listOf(
+            "/data/user/0/$packageName/cache",
+            "/sdcard/Android/data/$packageName/cache",
+        )
+        val commands = paths.map { path ->
+            val prefix = shellQuote("$path/")
+            "rm -rf ${prefix}* ${prefix}.[!.]* ${prefix}..?* 2>/dev/null"
+        }
+        return LocalAdb.execShell(commands.joinToString("; ")).isSuccess
+    }
+
+    private fun extractApkForPackage(packageName: String, versionName: String): Result<String> {
+        val pathsOutput = LocalAdb.execShell("pm path ${shellQuote(packageName)}").getOrNull().orEmpty()
+        val apkPath = pathsOutput.lineSequence()
+            .map { it.trim() }
+            .filter { it.startsWith("package:") }
+            .map { it.removePrefix("package:") }
+            .firstOrNull()
+            ?: return Result.failure(IllegalStateException("apk path missing"))
+        val directory = "/sdcard/Download/FengshenAssistant"
+        val safeVersion = versionName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "unknown" }
+        val destination = "$directory/$packageName-$safeVersion.apk"
+        val command = "mkdir -p ${shellQuote(directory)} && " +
+            "cp ${shellQuote(apkPath)} ${shellQuote(destination)} && " +
+            "test -f ${shellQuote(destination)} && echo $MARK_EXTRACT_OK"
+        val output = LocalAdb.execShell(command).getOrNull().orEmpty()
+        return if (output.contains(MARK_EXTRACT_OK)) {
+            Result.success(destination)
+        } else {
+            Result.failure(IllegalStateException("extract failed"))
+        }
     }
 
     private fun isAppOpAllowed(packageName: String, op: String): Boolean {
@@ -456,10 +614,12 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
 
     private data class LocalInfo(
         val label: String,
+        val versionName: String,
         val icon: Drawable?,
         val installed: Boolean,
         val isSystem: Boolean,
         val isCoreSystem: Boolean,
+        val apkSizeBytes: Long?,
         val hasBootReceiver: Boolean,
         val bootStartEnabled: Boolean,
         val hasAccessibilityService: Boolean,
@@ -468,11 +628,17 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
     private data class RemoteState(
         val adbAvailable: Boolean,
         val stopped: Boolean = false,
+        val memoryUsageMb: Int? = null,
         val overlayAllowed: Boolean = false,
         val backgroundAllowed: Boolean = false,
         val deviceIdleWhitelisted: Boolean = false,
         val accessibilityEnabled: Boolean = false,
         val ipoWhitelisted: Boolean = false,
+    )
+
+    private data class StorageInfo(
+        val dataBytes: Long,
+        val cacheBytes: Long,
     )
 
     private data class BootReceiver(
@@ -488,6 +654,13 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         const val MARK_ACC_SERVICES = "__FS_ACC_SERVICES__"
         const val MARK_IPO = "__FS_IPO__"
         const val MARK_PKG = "__FS_PKG__"
+        const val MARK_MEM = "__FS_MEM__"
         const val MARK_END = "__FS_END__"
+        const val MARK_DU_INT = "__FS_DU_INT__"
+        const val MARK_DU_CACHE = "__FS_DU_CACHE__"
+        const val MARK_DU_EXT = "__FS_DU_EXT__"
+        const val MARK_DU_EXT_CACHE = "__FS_DU_EXT_CACHE__"
+        const val MARK_DU_END = "__FS_DU_END__"
+        const val MARK_EXTRACT_OK = "__FS_EXTRACT_OK__"
     }
 }
