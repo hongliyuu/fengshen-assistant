@@ -8,7 +8,6 @@
 
     <string name="section_appearance">外观</string>
     <string name="section_display">显示</string>
-    <string name="section_about">关于</string>
     <string name="fullscreen_settings_title">全屏设置</string>
     <string name="fullscreen_mode_both">上下栏都显示</string>
     <string name="fullscreen_mode_bottom">仅显示底栏</string>
@@ -31,7 +30,6 @@
     <string name="fullscreen_reboot_confirm">知道了</string>
     <string name="fullscreen_select_mode_title">%1$s 的显示模式</string>
     <string name="fullscreen_app_mode_summary">显示模式：%1$s</string>
-    <string name="version_title">版本</string>
     <string name="float_ball_title">悬浮球</string>
     <string name="float_ball_subtitle">单击展开菜单，拖动可移动</string>
     <string name="overlay_permission_denied">未授予悬浮窗权限，悬浮球未开启</string>

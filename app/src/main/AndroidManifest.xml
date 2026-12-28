@@ -82,7 +82,7 @@
             android:name=".feature.floatball.FloatBallSettingsActivity"
             android:exported="false" />
 
-        <!-- 应用级设置页：全局主题、显示与版本 -->
+        <!-- 应用级设置页：全局主题与显示 -->
         <activity
             android:name=".feature.settings.SettingsActivity"
             android:configChanges="uiMode"

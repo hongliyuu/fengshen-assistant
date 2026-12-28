@@ -18,7 +18,7 @@ import com.fengshen.assistant.feature.fullscreen.FullscreenSettingsActivity
 import kotlinx.coroutines.launch
 
 /**
- * 应用级设置页：全局主题、全屏设置入口与版本信息。
+ * 应用级设置页：全局主题与全屏设置入口。
  * 悬浮球等模块权限在开启对应功能时自动处理，不再在设置页单独放入口。
  */
 class SettingsActivity : AppCompatActivity() {
@@ -47,9 +47,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.fullscreenCard.setOnClickListener {
             startActivity(Intent(this, FullscreenSettingsActivity::class.java))
         }
-        binding.versionValue.text = runCatching {
-            packageManager.getPackageInfo(packageName, 0).versionName
-        }.getOrNull().orEmpty()
         bindThemeControls()
     }
 
