@@ -28,38 +28,6 @@
             style="@style/TextAppearance.Fengshen.PageTitle" />
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/tabTrack"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        style="@style/Widget.Fengshen.SegmentTrack">
-
-        <TextView
-            android:id="@+id/tabAll"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/app_manager_category_all"
-            style="@style/Widget.Fengshen.SegmentTab" />
-
-        <TextView
-            android:id="@+id/tabPersonal"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/app_manager_category_personal"
-            style="@style/Widget.Fengshen.SegmentTab" />
-
-        <TextView
-            android:id="@+id/tabSystem"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/app_manager_category_system"
-            style="@style/Widget.Fengshen.SegmentTab" />
-    </LinearLayout>
-
     <TextView
         android:id="@+id/errorText"
         android:layout_width="match_parent"

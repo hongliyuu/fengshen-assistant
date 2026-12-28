@@ -24,10 +24,6 @@
     <string name="fullscreen_empty">暂无应用</string>
     <string name="fullscreen_loading">加载中…</string>
     <string name="fullscreen_apply_failed">设置失败，请确认本机 ADB 正常后重试</string>
-    <string name="fullscreen_legacy_mode_failed">无法切换系统显示模式，请确认本机 ADB 正常后重试</string>
-    <string name="fullscreen_reboot_title">需要重启车机</string>
-    <string name="fullscreen_reboot_message">系统显示模式已切换为兼容模式，请手动重启车机后全屏设置才会生效。</string>
-    <string name="fullscreen_reboot_confirm">知道了</string>
     <string name="fullscreen_select_mode_title">%1$s 的显示模式</string>
     <string name="fullscreen_app_mode_summary">显示模式：%1$s</string>
     <string name="float_ball_title">悬浮球</string>
