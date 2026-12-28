@@ -3,13 +3,10 @@ package com.fengshen.assistant.feature.apps
 import android.app.Application
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.graphics.drawable.Drawable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.fengshen.assistant.R
 import com.fengshen.assistant.core.IpoWhitelist
 import com.fengshen.assistant.core.LocalAdb
-import com.fengshen.assistant.core.scaleAppIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +21,6 @@ enum class AppCategory { ALL, PERSONAL, SYSTEM, PLUGIN }
 data class ManagedAppItem(
     val packageName: String,
     val label: String,
-    val icon: Drawable?,
     val installed: Boolean,
     val category: AppCategory,
 )
@@ -71,13 +67,9 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                 .toSet()
         }.getOrDefault(emptySet())
         val installedInfos = runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())
-        val iconSize = context.resources.getDimensionPixelSize(R.dimen.icon_size)
         val items = installedInfos.map { info ->
             val label = runCatching { pm.getApplicationLabel(info).toString() }
                 .getOrDefault(info.packageName)
-            val icon = runCatching {
-                scaleAppIcon(context, info.loadIcon(pm), iconSize)
-            }.getOrNull()
             val isSystem = (info.flags and
                 (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
             val category = when {
@@ -88,7 +80,6 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             ManagedAppItem(
                 packageName = info.packageName,
                 label = label,
-                icon = icon,
                 installed = true,
                 category = category,
             )
@@ -98,7 +89,6 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             items += ManagedAppItem(
                 packageName = pkg,
                 label = pkg,
-                icon = null,
                 installed = false,
                 category = AppCategory.PLUGIN,
             )

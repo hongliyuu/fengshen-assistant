@@ -66,6 +66,7 @@ class FloatBallMenu(
     private var binding: ItemFloatMenuBinding? = null
     private var pagerAdapter: ShortcutPagerAdapter? = null
     private var shortcuts: List<ShortcutItem> = emptyList()
+    private val resolvedTiles = mutableMapOf<String, TileData>()
     private var pageCount = 0
     private var currentPage = 0
     private var showing = false
@@ -79,6 +80,7 @@ class FloatBallMenu(
         darkTheme = dark
         themedContext = buildThemedContext(dark)
         inflater = LayoutInflater.from(themedContext)
+        resolvedTiles.clear()
         if (overlay != null) rebuildContent()
     }
 
@@ -88,6 +90,7 @@ class FloatBallMenu(
         this.fontScale = fontScale
         themedContext = buildThemedContext(darkTheme)
         inflater = LayoutInflater.from(themedContext)
+        resolvedTiles.clear()
         if (overlay != null) rebuildContent()
     }
 
@@ -103,6 +106,7 @@ class FloatBallMenu(
     /** 菜单展示期间快捷项由 DataStore 流刷新，避免添加/移除后需要手动重建窗口 */
     fun updateShortcuts(items: List<ShortcutItem>) {
         shortcuts = items.take(MAX_SHORTCUT_COUNT)
+        resolvedTiles.clear()
         if (binding != null) renderMain()
     }
 
@@ -388,7 +392,9 @@ class FloatBallMenu(
         }
         menuBinding.shortcutPager.visibility = View.VISIBLE
         menuBinding.emptyHint.visibility = View.GONE
-        val cells = shortcuts.map { resolveTile(it) }
+        val cells = shortcuts.map { item ->
+            resolvedTiles.getOrPut(item.key) { resolveTile(item) }
+        }
         val pages = cells.chunked(SHORTCUTS_PER_PAGE).map { page ->
             List(SHORTCUTS_PER_PAGE) { index -> page.getOrNull(index) }
         }

@@ -1,9 +1,11 @@
 package com.fengshen.assistant.app
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import androidx.appcompat.app.AppCompatDelegate
 import com.fengshen.assistant.core.AppFontScaleRuntime
 import com.fengshen.assistant.core.AppTheme
+import com.fengshen.assistant.core.clearAppIconCache
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -32,5 +34,12 @@ class AssistantApp : Application() {
                 AppCompatDelegate.MODE_NIGHT_NO
             },
         )
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            clearAppIconCache()
+        }
     }
 }

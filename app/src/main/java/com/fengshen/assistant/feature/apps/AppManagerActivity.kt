@@ -17,16 +17,21 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fengshen.assistant.R
 import com.fengshen.assistant.core.applyAppThemeSystemBars
+import com.fengshen.assistant.core.loadApplicationIcon
 import com.fengshen.assistant.databinding.ActivityAppManagerBinding
 import com.fengshen.assistant.databinding.ItemAppManageBinding
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** 应用管理列表：搜索并进入应用详情 */
 class AppManagerActivity : BaseActivity() {
     private lateinit var binding: ActivityAppManagerBinding
     private val viewModel: AppManagerViewModel by viewModels()
-    private val adapter = AppManageAdapter()
+    private lateinit var adapter: AppManageAdapter
     private var allApps: List<ManagedAppItem> = emptyList()
     private var loading: Boolean = true
     private var selectedCategory: AppCategory = AppCategory.PERSONAL
@@ -38,6 +43,7 @@ class AppManagerActivity : BaseActivity() {
         applyAppThemeSystemBars()
 
         binding.backButton.setOnClickListener { finish() }
+        adapter = AppManageAdapter(lifecycleScope)
         binding.appsList.layoutManager = LinearLayoutManager(this)
         binding.appsList.adapter = adapter
         adapter.onClick = { packageName ->
@@ -103,7 +109,9 @@ class AppManagerActivity : BaseActivity() {
     }
 }
 
-private class AppManageAdapter : RecyclerView.Adapter<AppManageAdapter.ViewHolder>() {
+private class AppManageAdapter(
+    private val scope: CoroutineScope,
+) : RecyclerView.Adapter<AppManageAdapter.ViewHolder>() {
     var onClick: (String) -> Unit = {}
     private var items: List<ManagedAppItem> = emptyList()
 
@@ -114,24 +122,50 @@ private class AppManageAdapter : RecyclerView.Adapter<AppManageAdapter.ViewHolde
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemAppManageBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return ViewHolder(binding)
+        return ViewHolder(binding, scope, onClick)
     }
 
     override fun getItemCount(): Int = items.size
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = items[position]
-        with(holder.binding) {
-            appIcon.setImageDrawable(item.icon ?: ContextCompat.getDrawable(root.context, R.drawable.ic_setting_apps))
-            appLabel.text = item.label
-            appPackage.text = if (item.installed) {
-                item.packageName
-            } else {
-                root.context.getString(R.string.app_manager_not_installed) + " · " + item.packageName
-            }
-            root.setOnClickListener { onClick(item.packageName) }
-        }
+        holder.bind(items[position])
     }
 
-    class ViewHolder(val binding: ItemAppManageBinding) : RecyclerView.ViewHolder(binding.root)
+    class ViewHolder(
+        val binding: ItemAppManageBinding,
+        private val scope: CoroutineScope,
+        private val onClick: (String) -> Unit,
+    ) : RecyclerView.ViewHolder(binding.root) {
+        private var iconJob: Job? = null
+
+        fun bind(item: ManagedAppItem) {
+            iconJob?.cancel()
+            val appContext = binding.root.context.applicationContext
+            binding.appIcon.tag = item.packageName
+            binding.appIcon.setImageDrawable(
+                ContextCompat.getDrawable(appContext, R.drawable.ic_setting_apps),
+            )
+            binding.appLabel.text = item.label
+            binding.appPackage.text = if (item.installed) {
+                item.packageName
+            } else {
+                appContext.getString(R.string.app_manager_not_installed) + " · " + item.packageName
+            }
+            binding.root.setOnClickListener { onClick(item.packageName) }
+            if (item.installed) {
+                val iconSize = appContext.resources.getDimensionPixelSize(R.dimen.icon_size)
+                val packageName = item.packageName
+                iconJob = scope.launch {
+                    val icon = withContext(Dispatchers.IO) {
+                        loadApplicationIcon(appContext, packageName, iconSize)
+                    }
+                    if (binding.appIcon.tag == packageName) {
+                        binding.appIcon.setImageDrawable(
+                            icon ?: ContextCompat.getDrawable(appContext, R.drawable.ic_setting_apps),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

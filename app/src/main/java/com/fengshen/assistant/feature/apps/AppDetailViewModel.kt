@@ -13,6 +13,7 @@ import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.core.IpoWhitelist
 import com.fengshen.assistant.core.LocalAdb
+import com.fengshen.assistant.core.scaleAppIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -294,7 +295,10 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
             }
             apkPaths.distinct().sumOf { path -> runCatching { File(path).length() }.getOrDefault(0L) }
         } ?: 0L
-        val icon = appInfo?.let { runCatching { it.loadIcon(pm) }.getOrNull() }
+        val iconSize = context.resources.getDimensionPixelSize(R.dimen.icon_container)
+        val icon = appInfo?.let { info ->
+            runCatching { scaleAppIcon(context, info.loadIcon(pm), iconSize) }.getOrNull()
+        }
         val isSystem = appInfo != null &&
             (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
         val isCoreSystem = appInfo != null && isSystem && (
