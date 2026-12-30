@@ -68,6 +68,8 @@ adb install -r fengshen-assistant-1.0.0.apk
 
 ## 发布构建
 
+版本号规则、双仓库标签一致性、发布前确认和 Release 流程见 [docs/RELEASE.md](docs/RELEASE.md)。
+
 在项目根目录创建本地 `keystore.properties`（不入库）：
 
 ```properties

@@ -57,6 +57,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 ## 约束
 
 - 修改前先给方案并等确认；不自动 `git commit` / `git push`
+- 版本发布遵循 `docs/RELEASE.md`；打 tag、推送版本提交或创建 Release 前必须输出发布确认单并等待用户明确确认
 - 不引入未约定的框架（Compose、Hilt、Room、RxJava 等）
 - 不提交 `local.properties`、keystore、构建产物
 - 文档只写结论，不写过程记录
