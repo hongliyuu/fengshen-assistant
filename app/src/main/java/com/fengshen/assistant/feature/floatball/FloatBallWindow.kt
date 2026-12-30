@@ -38,6 +38,7 @@ import kotlin.math.hypot
 class FloatBallWindow(
     private val context: Context,
     private val onPositionChanged: (FloatBallPosition) -> Unit,
+    onInvalidShortcuts: (List<ShortcutItem>) -> Unit,
 ) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val marginPx = context.resources.getDimensionPixelSize(R.dimen.float_ball_margin)
@@ -61,6 +62,7 @@ class FloatBallWindow(
     private val menu = FloatBallMenu(
         context = context,
         onOpenShortcut = { item -> openShortcut(item) },
+        onInvalidShortcuts = onInvalidShortcuts,
         onOpenSettings = { openSettings() },
         onGoHome = { goHome() },
         onGoBack = { goBack() },

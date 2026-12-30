@@ -48,6 +48,7 @@ import com.fengshen.assistant.databinding.ItemMenuTileBinding
 class FloatBallMenu(
     context: Context,
     private val onOpenShortcut: (ShortcutItem) -> Unit,
+    private val onInvalidShortcuts: (List<ShortcutItem>) -> Unit,
     private val onOpenSettings: () -> Unit,
     private val onGoHome: () -> Unit,
     private val onGoBack: () -> Unit,
@@ -179,6 +180,8 @@ class FloatBallMenu(
         val params = windowParams ?: return false
         showing = true
         currentPage = 0
+        // 每次展开重新解析快捷项，确保卸载后立即发现失效项而不是复用上次缓存的图标
+        resolvedTiles.clear()
         renderMain()
         current.animate().cancel()
         val panel = binding?.root
@@ -381,7 +384,20 @@ class FloatBallMenu(
     private fun renderMain() {
         val menuBinding = binding ?: return
         val adapter = pagerAdapter ?: return
-        if (shortcuts.isEmpty()) {
+        val validTiles = ArrayList<TileData>()
+        val invalidItems = ArrayList<ShortcutItem>()
+        shortcuts.forEach { item ->
+            val tile = resolvedTiles[item.key] ?: resolveTile(item)?.also { resolvedTiles[item.key] = it }
+            if (tile == null) {
+                invalidItems += item
+            } else {
+                validTiles += tile
+            }
+        }
+        if (invalidItems.isNotEmpty()) {
+            onInvalidShortcuts(invalidItems)
+        }
+        if (validTiles.isEmpty()) {
             pageCount = 0
             currentPage = 0
             menuBinding.shortcutPager.visibility = View.GONE
@@ -392,10 +408,7 @@ class FloatBallMenu(
         }
         menuBinding.shortcutPager.visibility = View.VISIBLE
         menuBinding.emptyHint.visibility = View.GONE
-        val cells = shortcuts.map { item ->
-            resolvedTiles.getOrPut(item.key) { resolveTile(item) }
-        }
-        val pages = cells.chunked(SHORTCUTS_PER_PAGE).map { page ->
+        val pages = validTiles.chunked(SHORTCUTS_PER_PAGE).map { page ->
             List(SHORTCUTS_PER_PAGE) { index -> page.getOrNull(index) }
         }
         pageCount = pages.size
@@ -481,7 +494,7 @@ class FloatBallMenu(
         tile.tileLabel.text = label
     }
 
-    private fun resolveTile(item: ShortcutItem): TileData {
+    private fun resolveTile(item: ShortcutItem): TileData? {
         return when (item) {
             is ShortcutItem.App -> {
                 val pm = appContext.packageManager
@@ -499,33 +512,18 @@ class FloatBallMenu(
                         iconRes = null,
                     )
                 } catch (error: PackageManager.NameNotFoundException) {
-                    // 快捷项清理异步执行，渲染瞬间仍可能遇到已卸载应用，保留最小占位保护
-                    TileData(
-                        item = item,
-                        label = item.packageName,
-                        icon = ContextCompat.getDrawable(themedContext, R.drawable.ic_launcher),
-                        iconRes = null,
-                    )
+                    null
                 }
             }
 
             is ShortcutItem.SystemSetting -> {
-                val entry = SystemSettingEntry.fromId(item.id)
-                if (entry == null) {
-                    TileData(
-                        item = item,
-                        label = appContext.getString(R.string.shortcut_unavailable),
-                        icon = null,
-                        iconRes = R.drawable.ic_menu_settings,
-                    )
-                } else {
-                    TileData(
-                        item = item,
-                        label = appContext.getString(entry.labelRes),
-                        icon = null,
-                        iconRes = entry.iconRes,
-                    )
-                }
+                val entry = SystemSettingEntry.fromId(item.id) ?: return null
+                TileData(
+                    item = item,
+                    label = appContext.getString(entry.labelRes),
+                    icon = null,
+                    iconRes = entry.iconRes,
+                )
             }
         }
     }
