@@ -24,15 +24,18 @@
 
 ### 文字
 
-统一使用 `TextAppearance.Fengshen.*`，继承 Material 3 字体层级，不单独写死字号。
+统一使用 `TextAppearance.Fengshen.*`，字号统一从 `dimens.xml` 的 `text_*` 读取，不单独写死字号；字体档位由应用内配置控制，不跟随系统字体缩放。
 
 - `PageTitle`：页面标题
+- `DialogTitle`：弹窗标题
 - `SectionLabel`：分组标题
 - `CardTitle`：卡片、列表项主标题
 - `Body`：副标题、辅助说明
 - `Label`：按钮文字、页签文字、路径胶囊、行内操作
 - `StyleLabel`：样式选项标签
 - `Code`：ADB 命令输出等代码文本，使用等宽字体
+
+字体档位：小 `0.95`、标准 `1.10`、大 `1.25`、超大 `1.45`，仅影响应用内页面和悬浮菜单。
 
 输入框沿用 Material 默认输入样式，不在单个 `TextInputEditText` 中重复写死 `textSize`。
 

@@ -28,6 +28,6 @@
         android:layout_marginTop="@dimen/menu_tile_label_margin"
         android:ellipsize="end"
         android:gravity="center_horizontal"
-        android:maxLines="1"
+        android:maxLines="2"
         style="@style/TextAppearance.Fengshen.CardTitle" />
 </LinearLayout>

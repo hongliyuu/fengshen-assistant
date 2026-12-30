@@ -13,6 +13,16 @@
     <dimen name="dialog_content_padding_horizontal">24dp</dimen>
     <dimen name="dialog_content_padding_top">8dp</dimen>
 
+    <!-- 字体大小 -->
+    <dimen name="text_page_title">34sp</dimen>
+    <dimen name="text_dialog_title">26sp</dimen>
+    <dimen name="text_card_title">20sp</dimen>
+    <dimen name="text_section_label">16sp</dimen>
+    <dimen name="text_body">16sp</dimen>
+    <dimen name="text_button">16sp</dimen>
+    <dimen name="text_label">16sp</dimen>
+    <dimen name="text_code">16sp</dimen>
+
     <!-- 应用更新弹窗 -->
     <dimen name="update_dialog_max_width">640dp</dimen>
     <dimen name="update_dialog_padding_horizontal">28dp</dimen>

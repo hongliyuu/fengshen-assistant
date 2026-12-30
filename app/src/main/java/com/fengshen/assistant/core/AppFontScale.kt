@@ -6,10 +6,10 @@ import androidx.appcompat.app.AppCompatActivity
 
 /** 应用内字体大小档位，不跟随系统字体缩放 */
 enum class AppFontScale(val storageKey: String, val scale: Float) {
-    SMALL("small", 0.90f),
-    STANDARD("standard", 1.00f),
-    LARGE("large", 1.15f),
-    EXTRA_LARGE("extra_large", 1.30f);
+    SMALL("small", 0.95f),
+    STANDARD("standard", 1.10f),
+    LARGE("large", 1.25f),
+    EXTRA_LARGE("extra_large", 1.45f);
 
     companion object {
         fun fromKey(key: String?): AppFontScale =

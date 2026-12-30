@@ -1,37 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 文字样式统一继承 Material 3 系统样式，不覆盖字号和字体，自动跟随系统字体缩放 -->
+    <!-- 文字样式基于 Material 3 字体族，字号统一从 dimens 读取，由应用内字体档位控制，不跟随系统字体缩放 -->
     <style name="TextAppearance.Fengshen.PageTitle" parent="TextAppearance.Material3.HeadlineMedium">
         <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_page_title</item>
     </style>
 
     <style name="TextAppearance.Fengshen.SectionLabel" parent="TextAppearance.Material3.TitleSmall">
         <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">@dimen/text_section_label</item>
     </style>
 
     <style name="TextAppearance.Fengshen.CardTitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_card_title</item>
     </style>
 
     <style name="TextAppearance.Fengshen.DialogTitle" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_dialog_title</item>
     </style>
 
     <style name="TextAppearance.Fengshen.Body" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">@dimen/text_body</item>
     </style>
 
     <style name="TextAppearance.Fengshen.StyleLabel" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_label</item>
     </style>
 
     <style name="TextAppearance.Fengshen.Label" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_label</item>
     </style>
 
     <style name="TextAppearance.Fengshen.Code" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">@dimen/text_code</item>
     </style>
 
     <!-- 卡片与容器 -->
@@ -133,7 +141,7 @@
     <style name="Widget.Fengshen.SegmentTab" parent="">
         <item name="android:minHeight">@dimen/segment_height</item>
         <item name="android:gravity">center</item>
-        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+        <item name="android:textAppearance">@style/TextAppearance.Fengshen.Label</item>
         <item name="android:background">?attr/selectableItemBackground</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
@@ -161,13 +169,13 @@
     <!-- ADB 管理页按钮 -->
     <style name="Widget.Fengshen.Button" parent="Widget.Material3.Button">
         <item name="android:minHeight">72dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/text_button</item>
         <item name="cornerRadius">20dp</item>
     </style>
 
     <style name="Widget.Fengshen.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">72dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/text_button</item>
         <item name="cornerRadius">20dp</item>
     </style>
 
@@ -175,7 +183,7 @@
     <style name="Widget.Fengshen.Button.Toolbar" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">56dp</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/text_button</item>
         <item name="android:paddingStart">16dp</item>
         <item name="android:paddingEnd">16dp</item>
         <item name="cornerRadius">16dp</item>
@@ -185,7 +193,7 @@
     <style name="Widget.Fengshen.ActionButton" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">56dp</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/text_button</item>
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">12dp</item>
     </style>
