@@ -48,6 +48,9 @@ class FloatBallModule(
             savedPosition = position
             scope.launch { settingsStore.saveFloatBallPosition(position) }
         },
+        onInvalidShortcuts = { items ->
+            scope.launch { settingsStore.removeShortcuts(items) }
+        },
     )
 
     override fun onStart() {

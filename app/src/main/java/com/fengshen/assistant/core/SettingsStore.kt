@@ -219,10 +219,18 @@ class SettingsStore(private val context: Context) {
     }
 
     /** 从菜单移除快捷项，菜单和设置页都通过这条流同步 */
-    suspend fun removeShortcut(item: ShortcutItem) {
+    suspend fun removeShortcut(item: ShortcutItem) = removeShortcuts(listOf(item))
+
+    /** 批量移除失效快捷项，单次写入避免多次更新 DataStore */
+    suspend fun removeShortcuts(items: Collection<ShortcutItem>) {
+        if (items.isEmpty()) return
+        val removedKeys = items.map { it.key }.toSet()
         context.assistantDataStore.edit { prefs ->
             val current = ShortcutCodec.decode(prefs[shortcutItemsKey])
-            prefs[shortcutItemsKey] = ShortcutCodec.encode(current.filterNot { it.key == item.key })
+            val remaining = current.filterNot { it.key in removedKeys }
+            if (remaining.size != current.size) {
+                prefs[shortcutItemsKey] = ShortcutCodec.encode(remaining)
+            }
         }
     }
 }
