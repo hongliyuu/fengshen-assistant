@@ -30,4 +30,6 @@
     <color name="switch_track_on_disabled">#662F6FE4</color>
     <color name="switch_thumb_off_disabled">#665E6978</color>
     <color name="switch_thumb_on_disabled">#CCFFFFFF</color>
+    <color name="button_disabled_bg">#66D5DAE2</color>
+    <color name="button_disabled_text">#995E6978</color>
 </resources>

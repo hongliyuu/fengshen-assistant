@@ -166,36 +166,43 @@
         <item name="android:paddingEnd">8dp</item>
     </style>
 
-    <!-- ADB 管理页按钮 -->
+    <!-- 应用内按钮：主操作实心强调色，次操作统一浅色底与描边，禁用态显式降对比 -->
     <style name="Widget.Fengshen.Button" parent="Widget.Material3.Button">
         <item name="android:minHeight">72dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
         <item name="android:textSize">@dimen/text_button</item>
+        <item name="android:textColor">@color/button_primary_text</item>
+        <item name="backgroundTint">@color/button_primary_bg</item>
         <item name="cornerRadius">20dp</item>
     </style>
 
     <style name="Widget.Fengshen.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">72dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
         <item name="android:textSize">@dimen/text_button</item>
+        <item name="android:textColor">@color/button_secondary_text</item>
+        <item name="backgroundTint">@color/button_secondary_bg</item>
+        <item name="strokeColor">@color/outline</item>
+        <item name="strokeWidth">1dp</item>
         <item name="cornerRadius">20dp</item>
     </style>
 
     <!-- 文件管理工具栏按钮 -->
-    <style name="Widget.Fengshen.Button.Toolbar" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:minHeight">56dp</item>
+    <style name="Widget.Fengshen.Button.Toolbar" parent="Widget.Fengshen.Button.Outlined">
         <item name="android:minWidth">0dp</item>
-        <item name="android:textSize">@dimen/text_button</item>
         <item name="android:paddingStart">16dp</item>
         <item name="android:paddingEnd">16dp</item>
         <item name="cornerRadius">16dp</item>
     </style>
 
-    <!-- 文件管理批量与粘贴文字按钮 -->
-    <style name="Widget.Fengshen.ActionButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:minHeight">56dp</item>
+    <!-- 文件管理批量与粘贴按钮 -->
+    <style name="Widget.Fengshen.ActionButton" parent="Widget.Fengshen.Button.Outlined">
         <item name="android:minWidth">0dp</item>
-        <item name="android:textSize">@dimen/text_button</item>
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">12dp</item>
+        <item name="cornerRadius">16dp</item>
     </style>
     <style name="Animation.Fengshen.Dialog" parent="@android:style/Animation.Dialog">
         <item name="android:windowEnterAnimation">@anim/dialog_center_in</item>
