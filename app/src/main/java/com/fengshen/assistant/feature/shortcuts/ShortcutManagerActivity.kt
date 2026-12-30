@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * 快捷菜单管理页，入口在悬浮球功能页。
- * 应用和系统设置负责添加/移除，新添加项插入最前；“已添加”页签按菜单顺序展示并支持拖动排序。
+ * 应用和系统设置负责添加/移除，新添加项追加到末尾；“已添加”页签按菜单顺序展示并支持拖动排序。
  */
 class ShortcutManagerActivity : BaseActivity() {
     private lateinit var binding: ActivityShortcutManagerBinding
