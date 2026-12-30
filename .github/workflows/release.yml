@@ -131,6 +131,13 @@ jobs:
           name: fengshen-assistant-${{ steps.version.outputs.version_name }}
           path: ${{ steps.apk.outputs.apk_path }}
 
+      - name: Restore annotated tag message
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+
       - name: Extract changelog from tag
         if: github.event_name == 'push'
         shell: bash
