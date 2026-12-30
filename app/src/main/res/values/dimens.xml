@@ -3,7 +3,7 @@
     <!-- 间距 -->
     <dimen name="space_page_horizontal">48dp</dimen>
     <dimen name="space_page_top">64dp</dimen>
-    <dimen name="space_page_bottom">220dp</dimen>
+    <dimen name="space_page_bottom">48dp</dimen>
     <dimen name="space_section">40dp</dimen>
     <dimen name="space_card">28dp</dimen>
     <dimen name="space_item_gap">16dp</dimen>

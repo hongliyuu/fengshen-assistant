@@ -18,7 +18,6 @@
 
 - `app/`：Application、服务、广播接收器、AppGraph
 - `core/`：模块接口与公共能力
-- `device/`：皓瀚常量（HaohanSpecs）
 - `feature/`：`floatball`、`tpms`、`settings`，互相不依赖
 
 ## 构建与运行
