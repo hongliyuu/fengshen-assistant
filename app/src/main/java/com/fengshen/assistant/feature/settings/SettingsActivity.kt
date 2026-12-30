@@ -19,7 +19,7 @@ import com.fengshen.assistant.core.BaseActivity
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.core.update.UpdateCheckException
 import com.fengshen.assistant.core.update.UpdateCheckFailure
-import com.fengshen.assistant.core.update.UpdateManifest
+import com.fengshen.assistant.core.update.UpdateInfo
 import com.fengshen.assistant.core.update.UpdateRepository
 import com.fengshen.assistant.core.update.UpdateService
 import com.fengshen.assistant.databinding.ActivitySettingsBinding
@@ -83,7 +83,7 @@ class SettingsActivity : BaseActivity() {
             result.onSuccess { info ->
                 app.graph.settingsStore.setLastUpdateCheckAt(System.currentTimeMillis())
                 if (info.available) {
-                    showUpdateDialog(info.manifest)
+                    showUpdateDialog(info)
                 } else if (manual) {
                     Toast.makeText(this@SettingsActivity, R.string.update_latest, Toast.LENGTH_SHORT).show()
                 }
@@ -100,10 +100,11 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
-    private fun showUpdateDialog(manifest: UpdateManifest) {
+    private fun showUpdateDialog(info: UpdateInfo) {
         updateDialog?.dismiss()
         UpdateService.clearFailure()
-        updateDialog = UpdateDialogController(this, manifest) { updateDialog = null }.also { it.show() }
+        updateDialog = UpdateDialogController(this, info.manifest, info.forceUpdate) { updateDialog = null }
+            .also { it.show() }
     }
 
     override fun onDestroy() {

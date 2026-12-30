@@ -19,7 +19,7 @@ import com.fengshen.assistant.app.AssistantService
 import com.fengshen.assistant.core.PermissionFlow
 import com.fengshen.assistant.core.applyAppThemeSystemBars
 import com.fengshen.assistant.core.update.UpdateConfig
-import com.fengshen.assistant.core.update.UpdateManifest
+import com.fengshen.assistant.core.update.UpdateInfo
 import com.fengshen.assistant.core.update.UpdateRepository
 import com.fengshen.assistant.core.update.UpdateService
 import com.fengshen.assistant.databinding.ActivityHomeBinding
@@ -41,7 +41,7 @@ class HomeActivity : BaseActivity() {
     private lateinit var binding: ActivityHomeBinding
     private var needsRebindOnStart = false
     private var launchPermissionHandled = false
-    private var autoUpdateCheckHandled = false
+    private var autoUpdateCheckRunning = false
     private var updateDialog: UpdateDialogController? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,33 +133,37 @@ class HomeActivity : BaseActivity() {
             launchPermissionHandled = true
             ensureFloatBallOnLaunch()
         }
-        if (!autoUpdateCheckHandled) {
-            autoUpdateCheckHandled = true
-            autoCheckUpdate()
-        }
+        autoCheckUpdate()
     }
 
-    /** 首页启动后每天最多静默检查一次更新，失败不打扰，仅发现新版本时弹窗 */
+    /** 每次回到首页检查更新，24 小时内最多请求一次，失败不打扰，仅发现新版本时弹窗 */
     private fun autoCheckUpdate() {
+        if (autoUpdateCheckRunning) return
+        autoUpdateCheckRunning = true
         val app = application as AssistantApp
         lifecycleScope.launch {
-            val store = app.graph.settingsStore
-            val lastCheckAt = store.lastUpdateCheckAt.first()
-            val now = System.currentTimeMillis()
-            if (lastCheckAt > 0 && now >= lastCheckAt && now - lastCheckAt < UpdateConfig.AUTO_CHECK_INTERVAL_MS) {
-                return@launch
+            try {
+                val store = app.graph.settingsStore
+                val lastCheckAt = store.lastUpdateCheckAt.first()
+                val now = System.currentTimeMillis()
+                if (lastCheckAt > 0 && now >= lastCheckAt && now - lastCheckAt < UpdateConfig.AUTO_CHECK_INTERVAL_MS) {
+                    return@launch
+                }
+                val info = UpdateRepository.check(this@HomeActivity).getOrNull() ?: return@launch
+                store.setLastUpdateCheckAt(now)
+                if (!info.available || isFinishing || isDestroyed) return@launch
+                showUpdateDialog(info)
+            } finally {
+                autoUpdateCheckRunning = false
             }
-            val info = UpdateRepository.check(this@HomeActivity).getOrNull() ?: return@launch
-            store.setLastUpdateCheckAt(now)
-            if (!info.available || isFinishing || isDestroyed) return@launch
-            showUpdateDialog(info.manifest)
         }
     }
 
-    private fun showUpdateDialog(manifest: UpdateManifest) {
+    private fun showUpdateDialog(info: UpdateInfo) {
         updateDialog?.dismiss()
         UpdateService.clearFailure()
-        updateDialog = UpdateDialogController(this, manifest) { updateDialog = null }.also { it.show() }
+        updateDialog = UpdateDialogController(this, info.manifest, info.forceUpdate) { updateDialog = null }
+            .also { it.show() }
     }
 
     override fun onDestroy() {

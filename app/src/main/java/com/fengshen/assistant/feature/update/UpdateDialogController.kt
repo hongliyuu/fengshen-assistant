@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 class UpdateDialogController(
     private val activity: AppCompatActivity,
     private val manifest: UpdateManifest,
+    private val forceUpdate: Boolean,
     private val onDismissed: () -> Unit,
 ) {
     private enum class UiPhase { AVAILABLE, DOWNLOADING, VERIFYING, COMPLETED, FAILED, INSTALLING }
@@ -64,7 +65,7 @@ class UpdateDialogController(
             .setView(binding.root)
             .create()
         alertDialog.setCanceledOnTouchOutside(false)
-        alertDialog.setCancelable(!manifest.force)
+        alertDialog.setCancelable(!forceUpdate)
         alertDialog.setOnDismissListener {
             observeJob?.cancel()
             observeJob = null
@@ -129,7 +130,7 @@ class UpdateDialogController(
         currentApkPath = ""
         binding.updateErrorCard.visibility = View.GONE
         binding.updateProgressCard.visibility = View.GONE
-        setLaterButton(R.string.update_later, visible = !manifest.force, enabled = true)
+        setLaterButton(R.string.update_later, visible = !forceUpdate, enabled = true)
         binding.actionButton.visibility = View.VISIBLE
         binding.actionButton.text = activity.getString(R.string.update_now)
         binding.actionButton.isEnabled = !installing
@@ -180,7 +181,7 @@ class UpdateDialogController(
         binding.updatePercentText.visibility = View.GONE
         binding.updateProgress.visibility = View.GONE
         binding.updateSizeText.visibility = View.GONE
-        setLaterButton(R.string.update_later, visible = !manifest.force, enabled = true)
+        setLaterButton(R.string.update_later, visible = !forceUpdate, enabled = true)
         binding.actionButton.visibility = View.VISIBLE
         binding.actionButton.text = activity.getString(R.string.update_install)
         binding.actionButton.isEnabled = !installing
@@ -195,7 +196,7 @@ class UpdateDialogController(
         binding.updateProgress.visibility = View.VISIBLE
         binding.updateProgress.isIndeterminate = true
         binding.updateSizeText.visibility = View.GONE
-        setLaterButton(R.string.update_later, visible = !manifest.force, enabled = false)
+        setLaterButton(R.string.update_later, visible = !forceUpdate, enabled = false)
         binding.actionButton.visibility = View.GONE
     }
 

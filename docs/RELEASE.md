@@ -101,6 +101,8 @@ git tag -a v1.0.0 -m "v1.0.0" -m "- 修复某功能问题
 - `versionCode`、`versionName` 必须与 `app/build.gradle.kts`、正式 APK 和标签一致。
 - `apk.size` 等于正式 APK 字节数，`apk.sha256` 为 64 位小写十六进制。
 - `apk.url` 使用固定资产名 `fengshen-assistant.apk` 的 `https://` 下载地址。
+- `minSupportedVersionCode`：当前安装版本 `versionCode` 低于该值时强制更新；`0` 表示不限制，工作流默认值为 `1`，需要强制旧版本升级时在 `.github/workflows/release.yml` 中调高。
+- `force`：为 `true` 时强制更新；与最低支持版本判断任一满足即强制更新，弹窗不可取消且不显示“稍后”。
 - `changelog` 只写面向普通用户的程序功能与行为变更。
 
 ## 禁止事项

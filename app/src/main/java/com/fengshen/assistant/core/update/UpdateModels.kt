@@ -20,6 +20,11 @@ data class UpdateInfo(
 ) {
     val available: Boolean
         get() = manifest.versionCode > currentVersionCode
+
+    /** force 为真或当前版本低于最低支持版本时强制更新 */
+    val forceUpdate: Boolean
+        get() = manifest.force ||
+            (manifest.minSupportedVersionCode > 0L && currentVersionCode < manifest.minSupportedVersionCode)
 }
 
 enum class UpdateFailure {
