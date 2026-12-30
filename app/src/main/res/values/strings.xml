@@ -151,8 +151,6 @@
     <string name="app_detail_permission_accessibility">无障碍服务</string>
     <string name="app_detail_permission_accessibility_desc">允许该应用的无障碍服务运行</string>
     <string name="app_detail_permission_accessibility_unavailable">该应用没有可用无障碍服务</string>
-    <string name="app_detail_permission_ipo">休眠保活</string>
-    <string name="app_detail_permission_ipo_desc">防止车机进入低功耗休眠时被强制关闭，重启后生效</string>
     <string name="app_detail_section_storage">存储占用</string>
     <string name="app_detail_storage_apk">安装包</string>
     <string name="app_detail_storage_data">数据</string>
@@ -258,5 +256,4 @@
     <string name="file_manager_type_file">文件</string>
     <string name="common_confirm">确定</string>
     <string name="common_cancel">取消</string>
-    <string name="sleep_keepalive_saved">休眠保活已保存，重启车机后生效</string>
 </resources>

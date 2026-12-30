@@ -11,7 +11,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantApp
-import com.fengshen.assistant.core.IpoWhitelist
 import com.fengshen.assistant.core.LocalAdb
 import com.fengshen.assistant.core.scaleAppIcon
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +49,6 @@ data class AppDetailUiState(
     val backgroundAllowed: Boolean = false,
     val deviceIdleWhitelisted: Boolean = false,
     val accessibilityEnabled: Boolean = false,
-    val ipoWhitelisted: Boolean = false,
     val saving: Boolean = false,
 )
 
@@ -61,7 +59,7 @@ sealed interface AppDetailEvent {
     data object Finished : AppDetailEvent
 }
 
-/** 单个应用的运行状态、权限与保活操作，所有修改走本机 ADB root shell */
+/** 单个应用的运行状态与权限操作，所有修改走本机 ADB root shell */
 class AppDetailViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(AppDetailUiState())
     val uiState: StateFlow<AppDetailUiState> = _uiState.asStateFlow()
@@ -113,7 +111,6 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
                     backgroundAllowed = remote.backgroundAllowed,
                     deviceIdleWhitelisted = remote.deviceIdleWhitelisted,
                     accessibilityEnabled = remote.accessibilityEnabled,
-                    ipoWhitelisted = remote.ipoWhitelisted,
                 )
             }
             if (storageLoading) {
@@ -150,12 +147,6 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onAccessibilityToggled(enable: Boolean) = runOperation {
         setAccessibilityForPackage(targetPackage, enable)
-    }
-
-    fun onIpoToggled(enable: Boolean) = runOperation(
-        successMessageRes = R.string.sleep_keepalive_saved,
-    ) {
-        IpoWhitelist.setWhitelisted(targetPackage, enable)
     }
 
     fun onLaunchRequested() {
@@ -342,8 +333,6 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
             "settings get secure accessibility_enabled",
             "echo $MARK_ACC_SERVICES",
             "settings get secure enabled_accessibility_services",
-            "echo $MARK_IPO",
-            "getprop ${IpoWhitelist.PROP}",
             "echo $MARK_PKG",
             "dumpsys package $quotedPackage | grep 'stopped='",
             "echo $MARK_MEM",
@@ -357,8 +346,7 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         val background = section(output, MARK_BG, MARK_IDLE)
         val idle = section(output, MARK_IDLE, MARK_ACC_ENABLED)
         val accEnabled = section(output, MARK_ACC_ENABLED, MARK_ACC_SERVICES)
-        val accServices = section(output, MARK_ACC_SERVICES, MARK_IPO)
-        val ipoProp = section(output, MARK_IPO, MARK_PKG)
+        val accServices = section(output, MARK_ACC_SERVICES, MARK_PKG)
         val packageDump = section(output, MARK_PKG, MARK_MEM)
         val memoryDump = section(output, MARK_MEM, MARK_END)
         return RemoteState(
@@ -378,7 +366,6 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
             backgroundAllowed = Regex("""(?i)\ballow\b""").containsMatchIn(background),
             deviceIdleWhitelisted = parseDeviceIdleWhitelisted(idle, packageName),
             accessibilityEnabled = isAccessibilityListed(accEnabled, accServices, packageName),
-            ipoWhitelisted = packageName in IpoWhitelist.parse(ipoProp),
         )
     }
 
@@ -637,7 +624,6 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         val backgroundAllowed: Boolean = false,
         val deviceIdleWhitelisted: Boolean = false,
         val accessibilityEnabled: Boolean = false,
-        val ipoWhitelisted: Boolean = false,
     )
 
     private data class StorageInfo(
@@ -656,7 +642,6 @@ class AppDetailViewModel(application: Application) : AndroidViewModel(applicatio
         const val MARK_IDLE = "__FS_IDLE__"
         const val MARK_ACC_ENABLED = "__FS_ACC_ENABLED__"
         const val MARK_ACC_SERVICES = "__FS_ACC_SERVICES__"
-        const val MARK_IPO = "__FS_IPO__"
         const val MARK_PKG = "__FS_PKG__"
         const val MARK_MEM = "__FS_MEM__"
         const val MARK_END = "__FS_END__"

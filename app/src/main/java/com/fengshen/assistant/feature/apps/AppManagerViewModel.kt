@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.fengshen.assistant.core.IpoWhitelist
 import com.fengshen.assistant.core.LocalAdb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +31,7 @@ data class AppManagerUiState(
     val apps: List<ManagedAppItem> = emptyList(),
 )
 
-/** 应用管理列表：按个人应用、系统应用、服务插件分类加载，保留 IPO 白名单里的未安装包 */
+/** 应用管理列表：按个人应用、系统应用、服务插件分类加载 */
 class AppManagerViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(AppManagerUiState())
     val uiState: StateFlow<AppManagerUiState> = _uiState.asStateFlow()
@@ -57,7 +56,6 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun loadSnapshot(): Snapshot {
         val adbAvailable = LocalAdb.probe().state == LocalAdb.State.OK
-        val whitelist = if (adbAvailable) IpoWhitelist.read() else emptyList()
         val context = getApplication<Application>()
         val pm = context.packageManager
         val launcherPackages = runCatching {
@@ -85,14 +83,6 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             )
         }.toMutableList()
 
-        whitelist.filter { pkg -> items.none { it.packageName == pkg } }.forEach { pkg ->
-            items += ManagedAppItem(
-                packageName = pkg,
-                label = pkg,
-                installed = false,
-                category = AppCategory.PLUGIN,
-            )
-        }
         items.sortWith(compareBy<ManagedAppItem> { it.label.lowercase(Locale.getDefault()) })
         return Snapshot(adbAvailable, items)
     }

@@ -21,7 +21,7 @@ import com.fengshen.assistant.databinding.ItemSettingToggleBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
-/** 单个应用详情：启动、强停、清数据、卸载以及权限与休眠保活 */
+/** 单个应用详情：启动、强停、清数据、卸载以及权限配置 */
 class AppDetailActivity : BaseActivity() {
     private lateinit var binding: ActivityAppDetailBinding
     private val viewModel: AppDetailViewModel by viewModels()
@@ -73,15 +73,9 @@ class AppDetailActivity : BaseActivity() {
             iconRes = R.drawable.ic_menu_settings,
             titleRes = R.string.app_detail_permission_accessibility,
         )
-        bindToggleRow(
-            row = binding.rowIpo,
-            iconRes = R.drawable.ic_setting_apps,
-            titleRes = R.string.app_detail_permission_ipo,
-        )
         binding.rowOverlay.rowDescription.setText(R.string.app_detail_permission_overlay_desc)
         binding.rowBackground.rowDescription.setText(R.string.app_detail_permission_background_desc)
         binding.rowDeviceIdle.rowDescription.setText(R.string.app_detail_permission_deviceidle_desc)
-        binding.rowIpo.rowDescription.setText(R.string.app_detail_permission_ipo_desc)
         binding.rowApkSize.storageLabel.setText(R.string.app_detail_storage_apk)
         binding.rowDataSize.storageLabel.setText(R.string.app_detail_storage_data)
         binding.rowCacheSize.storageLabel.setText(R.string.app_detail_storage_cache)
@@ -120,7 +114,6 @@ class AppDetailActivity : BaseActivity() {
         bindRowClick(binding.rowBackground)
         bindRowClick(binding.rowDeviceIdle)
         bindRowClick(binding.rowAccessibility)
-        bindRowClick(binding.rowIpo)
 
         binding.buttonLaunch.setOnClickListener { viewModel.onLaunchRequested() }
         binding.buttonForceStop.setOnClickListener {
@@ -287,12 +280,6 @@ class AppDetailActivity : BaseActivity() {
             } else {
                 R.string.app_detail_permission_accessibility_unavailable
             },
-        )
-        bindSwitch(
-            binding.rowIpo,
-            state.ipoWhitelisted,
-            state.adbAvailable && !state.isCoreSystem && !state.saving,
-            viewModel::onIpoToggled,
         )
     }
 

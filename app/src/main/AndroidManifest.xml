@@ -68,7 +68,7 @@
             android:name=".feature.apps.AppManagerActivity"
             android:exported="false" />
 
-        <!-- 应用详情：基本操作、权限与休眠保活 -->
+        <!-- 应用详情：基本操作与权限配置 -->
         <activity
             android:name=".feature.apps.AppDetailActivity"
             android:exported="false" />
