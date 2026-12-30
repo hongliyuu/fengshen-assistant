@@ -499,7 +499,7 @@ class FloatBallMenu(
                         iconRes = null,
                     )
                 } catch (error: PackageManager.NameNotFoundException) {
-                    // 应用被卸载后仍保留占位，点击时由启动逻辑提示目标不可用
+                    // 快捷项清理异步执行，渲染瞬间仍可能遇到已卸载应用，保留最小占位保护
                     TileData(
                         item = item,
                         label = item.packageName,

@@ -45,7 +45,7 @@ class ShortcutManagerActivity : BaseActivity() {
     private var shortcuts: List<ShortcutItem> = emptyList()
 
     private val pickAdapter = PickAdapter()
-    private val orderAdapter = OrderAdapter()
+    private val orderAdapter = OrderAdapter { item -> viewModel.removeShortcut(item) }
     private var itemTouchHelper: ItemTouchHelper? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -276,7 +276,9 @@ class ShortcutManagerActivity : BaseActivity() {
         }
     }
 
-    private inner class OrderAdapter : RecyclerView.Adapter<OrderAdapter.Holder>() {
+    private inner class OrderAdapter(
+        private val onRemove: (ShortcutItem) -> Unit,
+    ) : RecyclerView.Adapter<OrderAdapter.Holder>() {
         private val rows = mutableListOf<OrderRow>()
         private var dragging = false
 
@@ -312,15 +314,16 @@ class ShortcutManagerActivity : BaseActivity() {
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
-            holder.bind(rows[position])
+            holder.bind(rows[position], onRemove)
         }
 
         inner class Holder(
             private val binding: ItemShortcutOrderBinding,
         ) : RecyclerView.ViewHolder(binding.root) {
-            fun bind(row: OrderRow) {
+            fun bind(row: OrderRow, onRemove: (ShortcutItem) -> Unit) {
                 bindShortcutIcon(binding.itemIcon, row.icon, row.tintRes)
                 binding.itemLabel.text = row.label
+                binding.removeButton.setOnClickListener { onRemove(row.item) }
                 binding.dragHandle.setOnTouchListener { _, event ->
                     if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                         itemTouchHelper?.startDrag(this@Holder)

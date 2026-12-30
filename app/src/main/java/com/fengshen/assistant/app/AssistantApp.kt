@@ -2,11 +2,17 @@ package com.fengshen.assistant.app
 
 import android.app.Application
 import android.content.ComponentCallbacks2
+import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import com.fengshen.assistant.core.AppFontScaleRuntime
 import com.fengshen.assistant.core.AppTheme
+import com.fengshen.assistant.core.cleanupInvalidShortcuts
 import com.fengshen.assistant.core.clearAppIconCache
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -34,6 +40,13 @@ class AssistantApp : Application() {
                 AppCompatDelegate.MODE_NIGHT_NO
             },
         )
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                cleanupInvalidShortcuts(this@AssistantApp, graph.settingsStore)
+            } catch (error: Exception) {
+                Log.w(TAG, "cleanup invalid shortcuts failed", error)
+            }
+        }
     }
 
     override fun onTrimMemory(level: Int) {
@@ -41,5 +54,9 @@ class AssistantApp : Application() {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             clearAppIconCache()
         }
+    }
+
+    private companion object {
+        const val TAG = "AssistantApp"
     }
 }
