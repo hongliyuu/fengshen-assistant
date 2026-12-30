@@ -1,20 +1,20 @@
 # 版本发布规范
 
-本规范约束主仓库 `fengshen-assistant` 与发布仓库 `fengshen-assistant-releases` 的版本一致性。两个仓库使用相同的版本号和 tag 名称。
+本规范约束主仓库 `fengshen-assistant` 的版本发布，源码、版本号和 GitHub Release 资产统一在主仓库维护。
 
 ## 版本号规则
 
 - 版本号唯一来源为 `app/build.gradle.kts` 中的 `versionCode` 和 `versionName`。
 - 每次发布 `versionCode` 必须递增 1，`versionName` 使用 `X.Y.Z` 形式。
-- 主仓库与发布仓库均使用附注标签 `vX.Y.Z`，标签名必须与 `versionName` 完全一致。
+- 主仓库使用附注标签 `vX.Y.Z`，标签名必须与 `versionName` 完全一致。
 - 标签必须指向该版本的提交；已推送的标签不得移动、删除或覆盖。
 - 标签之后如果还有未发版的代码提交，下次发布必须先递增版本号，不得继续复用旧版本号。
 
 ## 仓库职责
 
-- 主仓库 `fengshen-assistant`：保存源码、版本号变更和源码标签。
-- 发布仓库 `fengshen-assistant-releases`：保存 `update.json`、`README.md`、与主仓库同名的标签，以及 GitHub Release 资产。
-- Release 资产固定为 `fengshen-assistant.apk` 和 `update.json`，文件名不随版本变化。
+- 主仓库 `fengshen-assistant`：保存源码、版本号、标签和 GitHub Release 资产。
+- GitHub Release 资产固定为 `fengshen-assistant.apk` 和 `update.json`，文件名不随版本变化。
+- `update.json` 通过 Release 资产提供，应用从 `releases/latest/download/update.json` 读取更新清单。
 
 ## 发版前确认（强制）
 
@@ -27,9 +27,8 @@
 ```text
 发布确认单
 - 版本：vX.Y.Z（versionCode N）
-- 工作区状态：主仓库干净，位于提交 <commit>；发布仓库干净
+- 工作区状态：主仓库干净，位于提交 <commit>
 - 主仓库：拟打标签 vX.Y.Z，指向提交 <commit>
-- 发布仓库：update.json 更新为 versionCode=N、versionName=X.Y.Z
 - 安装包：fengshen-assistant.apk
 - 安装包大小：<bytes 字节>
 - SHA-256：<64 位小写十六进制>
@@ -38,7 +37,7 @@
 - 是否强制更新：是/否
 - 验证情况：<已完成的实车/模拟器/mock 验证，未验证项必须注明>
 - 影响范围：<涉及功能或风险>
-- 拟执行动作：主仓库打标签并推送、发布仓库提交并推送标签、创建 GitHub Release 并上传资产
+- 拟执行动作：主仓库推送 master 与 vX.Y.Z 标签，工作流自动创建 GitHub Release 并上传资产
 
 请确认是否执行以上发布动作。
 ```
@@ -60,23 +59,44 @@
 
 ## 发布流程
 
-1. 确认主仓库和发布仓库工作区干净；存在未提交内容时先提示用户提交，不得继续发布流程。
+1. 确认主仓库工作区干净；存在未提交内容时先提示用户提交，不得继续发布流程。
 2. 检查当前标签后是否存在未发版提交。
 3. 递增 `versionCode` 和 `versionName`，提交版本变更，确保版本提交后工作区干净。
 4. 执行 `.\gradlew.bat :app:assembleRelease`，确认正式签名构建成功。
-5. 计算正式 APK 的大小和 SHA-256，准备仅包含程序变更的更新日志与 `update.json`。
+5. 准备更新内容，按附注标签注释格式写入以 `- ` 开头的更新条目；更新内容必须符合上文要求。
 6. 按上文输出发布确认单，等待用户明确确认。
-7. 在主仓库为版本提交创建并推送附注标签 `vX.Y.Z`，推送 `master` 和标签。
-8. 在发布仓库更新 `update.json` 和必要的 `README.md`，提交并推送；创建并推送同名附注标签 `vX.Y.Z`。
-9. 在发布仓库创建 GitHub Release `vX.Y.Z`，上传 `fengshen-assistant.apk` 和 `update.json`。
-10. 发布后验证 `releases/latest/download/update.json` 返回新版本，APK 大小和 SHA-256 与确认单一致，并核对两个仓库标签指向正确。
+7. 在主仓库推送 `master` 和附注标签 `vX.Y.Z`，标签推送后由 GitHub Actions 自动构建并发布。
+8. 工作流自动校验版本和签名，生成 `update.json`，创建 GitHub Release 并上传 `fengshen-assistant.apk` 和 `update.json`。
+9. 发布后验证 `releases/latest/download/update.json` 返回新版本，APK 大小和 SHA-256 与确认单一致。
+10. 工作流失败时查看 Actions 日志处理，不得使用代理或 GitHub API 绕过流程，不得覆盖已存在的标签或 Release。
+
+## 自动构建与发布
+
+- 工作流文件：`.github/workflows/release.yml`。
+- 推送 `vX.Y.Z` 标签自动执行完整构建与发布流程。
+- `workflow_dispatch` 手动触发只执行构建、版本和签名校验并上传构建产物，不创建 Release。
+- 正式签名文件和 `keystore.properties` 不得提交到仓库；工作流通过 GitHub Secrets 临时还原签名文件，构建结束后清理。
+- 主仓库需配置 4 个签名 Secret：
+  - `RELEASE_KEYSTORE_BASE64`
+  - `RELEASE_STORE_PASSWORD`
+  - `RELEASE_KEY_ALIAS`
+  - `RELEASE_KEY_PASSWORD`
+- 附注标签注释示例：
+
+```text
+git tag -a v1.0.0 -m "v1.0.0" -m "- 修复某功能问题
+- 优化某操作体验"
+```
+
+- 工作流只读取标签注释中以 `- ` 开头的行作为 `update.json` 的 `changelog` 和 GitHub Release 说明，更新内容必须符合上文要求。
+- 主仓库已存在同名 Release 时工作流直接失败，不覆盖已发布版本。
 
 ## update.json 字段
 
 ```json
 {
-  "versionCode": 6,
-  "versionName": "1.1.4",
+  "versionCode": 1,
+  "versionName": "1.0.0",
   "minSupportedVersionCode": 1,
   "force": false,
   "apk": {
@@ -102,10 +122,8 @@
 发布完成后确认以下内容一致：
 
 - 主仓库标签 `vX.Y.Z` 指向的提交中 `versionCode`、`versionName`。
-- 发布仓库标签 `vX.Y.Z` 对应提交中的 `update.json`。
 - GitHub Release `vX.Y.Z` 中 `update.json` 的版本、大小、SHA-256。
 - Release 资产 `fengshen-assistant.apk` 的实际大小、SHA-256 和包内版本。
-- 两个仓库的标签名称和版本号完全一致。
 
 ## 禁止事项
 
@@ -115,4 +133,5 @@
 - 不得移动、覆盖已发布标签或替换已发布 Release 资产。
 - 不得在版本号未递增时把标签后的新提交打包发布。
 - 不得把调试签名包作为 Release 资产发布。
+- 不得把签名文件、签名密码或 GitHub Secrets 提交到仓库。
 - 不得使用加速代理推送，不得在直连失败后改用 GitHub API 或其他方式重建提交、修改远端历史。

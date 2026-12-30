@@ -1,6 +1,6 @@
 package com.fengshen.assistant.core.update
 
-/** 更新清单，对应发布仓库 Release 中的 update.json */
+/** 更新清单，对应 GitHub Release 中的 update.json */
 data class UpdateManifest(
     val versionCode: Long,
     val versionName: String,

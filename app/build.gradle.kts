@@ -19,8 +19,8 @@ android {
         applicationId = "com.fengshen.assistant"
         minSdk = 30
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.1.6"
+        versionCode = 1
+        versionName = "1.0.0"
     }
 
     signingConfigs {

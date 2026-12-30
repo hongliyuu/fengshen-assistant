@@ -1,12 +1,12 @@
 package com.fengshen.assistant.core.update
 
 /**
- * 应用更新配置：清单与安装包统一存放在独立发布仓库的 Release 固定资产中，
+ * 应用更新配置：清单与安装包统一存放在主仓库的 GitHub Release 固定资产中，
  * 下载与清单请求优先走 gh-proxy 前缀，失败后按列表顺序回退，最后直连 GitHub。
  */
 object UpdateConfig {
     private const val OWNER = "hongliyuu"
-    private const val REPO = "fengshen-assistant-releases"
+    private const val REPO = "fengshen-assistant"
     const val MANIFEST_URL = "https://github.com/$OWNER/$REPO/releases/latest/download/update.json"
 
     val proxyPrefixes: List<String> = listOf(
