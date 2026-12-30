@@ -18,7 +18,7 @@
 
 - `app/`：Application、服务、广播接收器、AppGraph
 - `core/`：模块接口与公共能力
-- `feature/`：`floatball`、`tpms`、`settings`，互相不依赖
+- `feature/`：`home`、`apps`、`files`、`floatball`、`shortcuts`、`adb`、`settings`、`update`，按功能拆分
 
 ## 构建与运行
 
@@ -35,7 +35,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 - 视觉遵循 Material 3 语义颜色、字体层级和组件状态，深浅两套 token 由应用设置中的主题控制，不跟随系统昼夜
 - 颜色、字号、间距、圆角、控件尺寸集中在资源文件；页面不写死色值，不逐处重复内联样式
-- 车机画布 `1440×1920`、density 160：大字号、高对比、触控目标不小于 76dp，设置页底部留白 220dp 避开 HvacBar
+- 车机画布 `1440×1920`、density 160：大字号、高对比、触控目标不小于 76dp；状态栏和底部栏由系统 Insets 避让，页面使用常规底部留白 `space_page_bottom`
 - 应用首页是功能宫格，每个格子对应一个独立功能模块，点击进入该功能内容页；全局主题与权限放在“设置”模块
 - 功能页使用 ViewModel + UiState + 单向数据流；Activity 只渲染状态、发事件
 - 页面与组件样式统一遵循 `docs/UI_STYLE.md`，新增页面先复用其中的 token、样式和交互约定

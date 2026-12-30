@@ -95,8 +95,8 @@
 | --- | --- | --- |
 | `Widget.Fengshen.Button` | `72dp` 高、`16sp`、`20dp` 圆角、实心 | 页面或卡片内主操作 |
 | `Widget.Fengshen.Button.Outlined` | `72dp` 高、`16sp`、`20dp` 圆角、描边 | 操作卡片内标准操作 |
-| `Widget.Fengshen.Button.Toolbar` | `56dp` 高、`15sp`、`16dp` 圆角、描边 | 页面/列表工具栏操作 |
-| `Widget.Fengshen.ActionButton` | `56dp` 高、`15sp`、文字按钮、左右 `12dp` 内边距 | 多选栏、取消、粘贴等行内操作 |
+| `Widget.Fengshen.Button.Toolbar` | `56dp` 高、`@dimen/text_button`、`16dp` 圆角、描边 | 页面/列表工具栏操作 |
+| `Widget.Fengshen.ActionButton` | `56dp` 高、`@dimen/text_button`、文字按钮、左右 `12dp` 内边距 | 多选栏、取消、粘贴等行内操作 |
 
 - 同一操作组内按钮样式必须一致。
 - 图标按钮默认使用现有 `ic_*` 资源，颜色引用语义颜色。
