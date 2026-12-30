@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
@@ -27,7 +28,6 @@ import com.fengshen.assistant.core.coerceFloatBallSize
 import com.fengshen.assistant.core.ShortcutItem
 import com.fengshen.assistant.feature.home.HomeActivity
 import com.fengshen.assistant.core.SystemSettingEntry
-import com.fengshen.assistant.device.HaohanSpecs
 import kotlin.math.hypot
 
 /**
@@ -50,8 +50,8 @@ class FloatBallWindow(
         ViewConfiguration.get(context).scaledTouchSlop,
         context.resources.getDimensionPixelSize(R.dimen.touch_slop_drag),
     )
-    private val topInset = HaohanSpecs.TOP_BAR_HEIGHT_PX
-    private val bottomInset = HaohanSpecs.BOTTOM_BAR_HEIGHT_PX
+    private var topInset = 0
+    private var bottomInset = 0
 
     private var view: FloatBallView? = null
     private var style = FloatBallStyle.IOS
@@ -132,9 +132,13 @@ class FloatBallWindow(
     fun show(savedPosition: FloatBallPosition?) {
         // 已有窗口时不重复创建，防止服务重启时叠加多个悬浮球
         if (view != null) return
-        val bounds = windowManager.currentWindowMetrics.bounds
+        val metrics = windowManager.currentWindowMetrics
+        val bounds = metrics.bounds
         screenWidth = bounds.width()
         screenHeight = bounds.height()
+        // 状态栏和 HvacBar 都由系统作为 Insets 暴露，按真实系统栏动态避让
+        topInset = metrics.windowInsets.getInsets(WindowInsets.Type.statusBars()).top
+        bottomInset = metrics.windowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
         val maxX = currentMaxX()
         val maxY = currentMaxY()
         val defaultX = (screenWidth - ballSizePx - marginPx).coerceAtLeast(0)
