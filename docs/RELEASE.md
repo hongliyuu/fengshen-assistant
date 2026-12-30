@@ -18,6 +18,8 @@
 
 ## 发版前确认（强制）
 
+发版前必须确认工作区干净；如果存在未提交的代码、文档或版本变更，必须先提示用户提交，工作区不干净不得构建发布包或进入发布确认。
+
 打 tag、推送版本提交或创建 Release 之前，必须先向用户输出发布确认单，并等待用户明确确认后才能继续。未确认不得执行任何发布动作。
 
 发布确认单必须包含以下信息：
@@ -25,34 +27,36 @@
 ```text
 发布确认单
 - 版本：vX.Y.Z（versionCode N）
+- 工作区状态：主仓库干净，位于提交 <commit>；发布仓库干净
 - 主仓库：拟打标签 vX.Y.Z，指向提交 <commit>
 - 发布仓库：update.json 更新为 versionCode=N、versionName=X.Y.Z
 - 安装包：fengshen-assistant.apk
 - 安装包大小：<bytes 字节>
 - SHA-256：<64 位小写十六进制>
-- 更新内容：<逐条列出>
+- 更新内容：<仅列程序功能与行为变更>
 - 最低支持版本：<versionCode 或说明>
 - 是否强制更新：是/否
 - 验证情况：<已完成的实车/模拟器/mock 验证，未验证项必须注明>
 - 影响范围：<涉及功能或风险>
-- 拟执行动作：主仓库提交并推送标签、发布仓库提交并推送标签、创建 GitHub Release 并上传资产
+- 拟执行动作：主仓库打标签并推送、发布仓库提交并推送标签、创建 GitHub Release 并上传资产
 
 请确认是否执行以上发布动作。
 ```
 
-用户确认后才可执行提交、打 tag、推送和创建 Release。用户提出修改时，更新确认单后重新确认。
+用户确认后才可执行打 tag、推送和创建 Release。用户提出修改时，更新确认单后重新确认。
 
 ## 发布流程
 
-1. 确认工作区干净，检查当前标签后是否存在未发版提交。
-2. 递增 `versionCode` 和 `versionName`，提交版本变更。
-3. 执行 `.\gradlew.bat :app:assembleRelease`，确认正式签名构建成功。
-4. 计算正式 APK 的大小和 SHA-256，准备更新日志与 `update.json`。
-5. 按上文输出发布确认单，等待用户明确确认。
-6. 在主仓库为版本提交创建并推送附注标签 `vX.Y.Z`，推送 `master` 和标签。
-7. 在发布仓库更新 `update.json` 和必要的 `README.md`，提交并推送；创建并推送同名附注标签 `vX.Y.Z`。
-8. 在发布仓库创建 GitHub Release `vX.Y.Z`，上传 `fengshen-assistant.apk` 和 `update.json`。
-9. 发布后验证 `releases/latest/download/update.json` 返回新版本，APK 大小和 SHA-256 与确认单一致，并核对两个仓库标签指向正确。
+1. 确认主仓库和发布仓库工作区干净；存在未提交内容时先提示用户提交，不得继续发布流程。
+2. 检查当前标签后是否存在未发版提交。
+3. 递增 `versionCode` 和 `versionName`，提交版本变更，确保版本提交后工作区干净。
+4. 执行 `.\gradlew.bat :app:assembleRelease`，确认正式签名构建成功。
+5. 计算正式 APK 的大小和 SHA-256，准备仅包含程序变更的更新日志与 `update.json`。
+6. 按上文输出发布确认单，等待用户明确确认。
+7. 在主仓库为版本提交创建并推送附注标签 `vX.Y.Z`，推送 `master` 和标签。
+8. 在发布仓库更新 `update.json` 和必要的 `README.md`，提交并推送；创建并推送同名附注标签 `vX.Y.Z`。
+9. 在发布仓库创建 GitHub Release `vX.Y.Z`，上传 `fengshen-assistant.apk` 和 `update.json`。
+10. 发布后验证 `releases/latest/download/update.json` 返回新版本，APK 大小和 SHA-256 与确认单一致，并核对两个仓库标签指向正确。
 
 ## update.json 字段
 
@@ -78,7 +82,7 @@
 - `versionCode`、`versionName` 必须与 `app/build.gradle.kts`、正式 APK 和主仓库标签一致。
 - `apk.size` 必须等于正式 APK 字节数，`apk.sha256` 必须为 64 位小写十六进制。
 - `apk.url` 使用固定资产名 `fengshen-assistant.apk` 的 Release 下载地址，必须为 `https://`。
-- `changelog` 面向用户，只写实际变更结论。
+- `changelog` 只写程序功能与行为变更，面向用户列实际变更结论；文档、规范、README、发布流程等非程序变更不得写入更新内容或发布清单。
 
 ## 一致性校验
 
@@ -92,7 +96,8 @@
 
 ## 禁止事项
 
-- 未经用户确认输出发布确认单，不得提交版本、打 tag、推送或创建 Release。
+- 工作区不干净（存在未提交的代码、文档或版本变更）时，不得构建发布包或进入发布确认，必须先提示用户提交。
+- 未经用户确认输出发布确认单，不得打 tag、推送或创建 Release。
 - 不得复用已发布的 `versionCode` 或 `versionName`。
 - 不得移动、覆盖已发布标签或替换已发布 Release 资产。
 - 不得在版本号未递增时把标签后的新提交打包发布。
