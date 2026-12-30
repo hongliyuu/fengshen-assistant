@@ -107,7 +107,8 @@ class FloatBallMenu(
     /** 菜单展示期间快捷项由 DataStore 流刷新，避免添加/移除后需要手动重建窗口 */
     fun updateShortcuts(items: List<ShortcutItem>) {
         shortcuts = items.take(MAX_SHORTCUT_COUNT)
-        resolvedTiles.clear()
+        val validKeys = shortcuts.map { it.key }.toSet()
+        resolvedTiles.keys.retainAll(validKeys)
         if (binding != null) renderMain()
     }
 
@@ -180,8 +181,6 @@ class FloatBallMenu(
         val params = windowParams ?: return false
         showing = true
         currentPage = 0
-        // 每次展开重新解析快捷项，确保卸载后立即发现失效项而不是复用上次缓存的图标
-        resolvedTiles.clear()
         renderMain()
         current.animate().cancel()
         val panel = binding?.root
@@ -387,11 +386,22 @@ class FloatBallMenu(
         val validTiles = ArrayList<TileData>()
         val invalidItems = ArrayList<ShortcutItem>()
         shortcuts.forEach { item ->
-            val tile = resolvedTiles[item.key] ?: resolveTile(item)?.also { resolvedTiles[item.key] = it }
-            if (tile == null) {
-                invalidItems += item
+            val cached = resolvedTiles[item.key]
+            if (cached != null) {
+                if (isShortcutAvailable(item)) {
+                    validTiles += cached
+                } else {
+                    resolvedTiles.remove(item.key)
+                    invalidItems += item
+                }
             } else {
-                validTiles += tile
+                val tile = resolveTile(item)
+                if (tile == null) {
+                    invalidItems += item
+                } else {
+                    resolvedTiles[item.key] = tile
+                    validTiles += tile
+                }
             }
         }
         if (invalidItems.isNotEmpty()) {
@@ -492,6 +502,15 @@ class FloatBallMenu(
             tile.tileIcon.imageTintList = null
         }
         tile.tileLabel.text = label
+    }
+
+    /** 仅校验快捷项是否仍有效，不重新加载图标，供已缓存项在每次展开时快速检查 */
+    private fun isShortcutAvailable(item: ShortcutItem): Boolean = when (item) {
+        is ShortcutItem.App -> runCatching {
+            appContext.packageManager.getActivityInfo(ComponentName(item.packageName, item.activityName), 0)
+        }.isSuccess
+
+        is ShortcutItem.SystemSetting -> SystemSettingEntry.fromId(item.id) != null
     }
 
     private fun resolveTile(item: ShortcutItem): TileData? {

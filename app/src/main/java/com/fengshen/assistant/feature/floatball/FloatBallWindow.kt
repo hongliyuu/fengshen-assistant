@@ -137,8 +137,10 @@ class FloatBallWindow(
         screenWidth = bounds.width()
         screenHeight = bounds.height()
         // 状态栏和 HvacBar 都由系统作为 Insets 暴露，按真实系统栏动态避让
-        topInset = metrics.windowInsets.getInsets(WindowInsets.Type.statusBars()).top
-        bottomInset = metrics.windowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
+        topInset = metrics.windowInsets
+            .getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
+        bottomInset = metrics.windowInsets
+            .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
         val maxX = currentMaxX()
         val maxY = currentMaxY()
         val defaultX = (screenWidth - ballSizePx - marginPx).coerceAtLeast(0)

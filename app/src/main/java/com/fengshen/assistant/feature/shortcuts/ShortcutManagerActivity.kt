@@ -69,12 +69,6 @@ class ShortcutManagerActivity : BaseActivity() {
         }
         binding.shortcutList.layoutManager = LinearLayoutManager(this)
 
-        // 应用图标在 IO 线程查询，回到主线程后再渲染列表
-        lifecycleScope.launch {
-            launcherApps = withContext(Dispatchers.IO) { loadLaunchableApps(applicationContext) }
-            if (currentTab == Tab.APPS || currentTab == Tab.ADDED) render()
-        }
-
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.shortcuts.collect { items ->
@@ -84,6 +78,15 @@ class ShortcutManagerActivity : BaseActivity() {
             }
         }
         render()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 每次回到前台重新扫描应用列表，避免后台卸载应用后仍显示旧入口
+        lifecycleScope.launch {
+            launcherApps = withContext(Dispatchers.IO) { loadLaunchableApps(applicationContext) }
+            if (currentTab == Tab.APPS || currentTab == Tab.ADDED) render()
+        }
     }
 
     private fun render() {
