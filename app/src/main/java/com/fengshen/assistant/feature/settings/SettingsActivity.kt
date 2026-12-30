@@ -1,6 +1,5 @@
 package com.fengshen.assistant.feature.settings
 
-import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.widget.TextView
@@ -24,12 +23,11 @@ import com.fengshen.assistant.core.update.UpdateManifest
 import com.fengshen.assistant.core.update.UpdateRepository
 import com.fengshen.assistant.core.update.UpdateService
 import com.fengshen.assistant.databinding.ActivitySettingsBinding
-import com.fengshen.assistant.feature.fullscreen.FullscreenSettingsActivity
 import com.fengshen.assistant.feature.update.UpdateDialogController
 import kotlinx.coroutines.launch
 
 /**
- * 应用级设置页：全局主题与全屏设置入口。
+ * 应用级设置页：全局主题、字体大小与更新入口。
  * 悬浮球等模块权限在开启对应功能时自动处理，不再在设置页单独放入口。
  */
 class SettingsActivity : BaseActivity() {
@@ -57,9 +55,6 @@ class SettingsActivity : BaseActivity() {
         applyAppThemeSystemBars()
 
         binding.backButton.setOnClickListener { finish() }
-        binding.fullscreenCard.setOnClickListener {
-            startActivity(Intent(this, FullscreenSettingsActivity::class.java))
-        }
         binding.updateCard.setOnClickListener { checkForUpdate(manual = true) }
         renderUpdateSubtitle()
         bindThemeControls()

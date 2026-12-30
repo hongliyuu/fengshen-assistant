@@ -94,11 +94,6 @@
             android:configChanges="uiMode"
             android:exported="false" />
 
-        <!-- 全屏设置：状态栏/导航栏显示模式与单应用设置 -->
-        <activity
-            android:name=".feature.fullscreen.FullscreenSettingsActivity"
-            android:exported="false" />
-
         <!-- 快捷菜单管理页：应用/系统设置添加移除、已添加拖动排序 -->
         <activity
             android:name=".feature.shortcuts.ShortcutManagerActivity"

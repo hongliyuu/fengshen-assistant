@@ -7,7 +7,6 @@
     <string name="notification_text">后台服务运行中</string>
 
     <string name="section_appearance">外观</string>
-    <string name="section_display">显示</string>
     <string name="section_update">更新</string>
     <string name="update_check_title">检查更新</string>
     <string name="update_current_version">当前版本 %1$s</string>
@@ -38,24 +37,6 @@
     <string name="update_install_permission">请允许风神助手安装未知应用后重试</string>
     <string name="update_install_failed">无法启动系统安装器，请确认系统支持应用安装</string>
     <string name="update_installed_reopen">安装完成，请重新打开风神助手</string>
-    <string name="fullscreen_settings_title">全屏设置</string>
-    <string name="fullscreen_mode_both">上下栏都显示</string>
-    <string name="fullscreen_mode_bottom">仅显示底栏</string>
-    <string name="fullscreen_mode_full">全屏</string>
-    <string name="fullscreen_configured_count">已单独设置 %1$d 个应用</string>
-    <string name="fullscreen_configured_none">点击应用单独设置显示模式</string>
-    <string name="fullscreen_batch_entry">批量设置</string>
-    <string name="fullscreen_selected_count">已选 %1$d 项</string>
-    <string name="fullscreen_select_all">全选</string>
-    <string name="fullscreen_batch_apply">设置模式</string>
-    <string name="fullscreen_batch_dialog_title">批量设置 %1$d 个应用</string>
-    <string name="fullscreen_no_selection">请先选择应用</string>
-    <string name="fullscreen_search_hint">搜索应用名称或包名</string>
-    <string name="fullscreen_empty">暂无应用</string>
-    <string name="fullscreen_loading">加载中…</string>
-    <string name="fullscreen_apply_failed">设置失败，请确认本机 ADB 正常后重试</string>
-    <string name="fullscreen_select_mode_title">%1$s 的显示模式</string>
-    <string name="fullscreen_app_mode_summary">显示模式：%1$s</string>
     <string name="float_ball_title">悬浮球</string>
     <string name="float_ball_subtitle">单击展开菜单，拖动可移动</string>
     <string name="overlay_permission_denied">未授予悬浮窗权限，悬浮球未开启</string>
@@ -112,11 +93,6 @@
 
     <string name="adb_manager_title">ADB 管理</string>
     <string name="adb_section_wireless">无线调试</string>
-    <string name="adb_switch_title">ADB</string>
-    <string name="adb_switch_wireless_title">无线 ADB</string>
-    <string name="adb_switch_hint">关闭后会断开本机 5555 通道，需要应用具备独立 root 权限才能重新开启。</string>
-    <string name="adb_root_unavailable_hint">当前无法获取独立 root 权限，ADB 开关已禁用，避免关闭后无法恢复。</string>
-    <string name="adb_toggle_failed">ADB 状态修改失败，请确认独立 root 通道正常后重试</string>
     <string name="adb_section_permissions">权限自检</string>
     <string name="adb_section_command">执行命令</string>
     <string name="adb_unavailable_hint">本机无线 ADB（5555）不可用，请确认车机 ADB 监听已开启</string>

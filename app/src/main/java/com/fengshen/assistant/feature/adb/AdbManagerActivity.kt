@@ -21,7 +21,6 @@ import kotlinx.coroutines.launch
 class AdbManagerActivity : BaseActivity() {
     private lateinit var binding: ActivityAdbManagerBinding
     private val viewModel: AdbManagerViewModel by viewModels()
-    private var suppressSwitchCallbacks = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,12 +40,6 @@ class AdbManagerActivity : BaseActivity() {
     }
 
     private fun bindListeners() {
-        binding.adbSwitch.setOnCheckedChangeListener { _, checked ->
-            if (!suppressSwitchCallbacks) viewModel.onAdbEnabledChanged(checked)
-        }
-        binding.wirelessSwitch.setOnCheckedChangeListener { _, checked ->
-            if (!suppressSwitchCallbacks) viewModel.onWirelessEnabledChanged(checked)
-        }
         binding.buttonGrantPermissions.setOnClickListener { viewModel.onGrantPermissionsRequested() }
         binding.buttonRunCommand.setOnClickListener {
             viewModel.onCommandRunRequested(binding.commandInput.text?.toString().orEmpty())
@@ -81,29 +74,14 @@ class AdbManagerActivity : BaseActivity() {
     }
 
     private fun render(state: AdbManagerUiState) {
-        binding.adbErrorText.visibility = when {
-            state.loading || state.adbState == LocalAdb.State.OK || state.hasRoot -> View.GONE
-            else -> View.VISIBLE
-        }
+        binding.adbErrorText.visibility =
+            if (state.loading || state.adbState == LocalAdb.State.OK) View.GONE else View.VISIBLE
         binding.adbErrorText.setText(
             if (state.adbState == LocalAdb.State.AUTH_REQUIRED) {
                 R.string.adb_auth_hint
             } else {
                 R.string.adb_unavailable_hint
             },
-        )
-
-        if (!state.toggleInProgress) {
-            suppressSwitchCallbacks = true
-            binding.adbSwitch.isChecked = state.adbEnabled
-            binding.wirelessSwitch.isChecked = state.wirelessEnabled
-            suppressSwitchCallbacks = false
-        }
-        val canToggle = state.hasRoot && !state.loading && !state.toggleInProgress
-        binding.adbSwitch.isEnabled = canToggle
-        binding.wirelessSwitch.isEnabled = canToggle
-        binding.adbSwitchHint.setText(
-            if (state.hasRoot) R.string.adb_switch_hint else R.string.adb_root_unavailable_hint,
         )
 
         binding.wirelessStatus.text = if (state.wirelessEnabled) {
