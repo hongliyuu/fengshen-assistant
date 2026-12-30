@@ -11,7 +11,6 @@ import com.fengshen.assistant.core.clearAppIconCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -27,14 +26,10 @@ class AssistantApp : Application() {
         super.onCreate()
         graph = AppGraph(this)
         // 主题和字体档位在首个 Activity 创建前同步读取，避免启动时先闪错误样式
-        val (theme, fontScale) = runBlocking {
-            val savedTheme = graph.settingsStore.appTheme.first()
-            val savedFontScale = graph.settingsStore.appFontScale.first()
-            savedTheme to savedFontScale
-        }
-        AppFontScaleRuntime.current = fontScale
+        val appearance = runBlocking { graph.settingsStore.loadAppearance() }
+        AppFontScaleRuntime.current = appearance.fontScale
         AppCompatDelegate.setDefaultNightMode(
-            if (theme == AppTheme.DARK) {
+            if (appearance.theme == AppTheme.DARK) {
                 AppCompatDelegate.MODE_NIGHT_YES
             } else {
                 AppCompatDelegate.MODE_NIGHT_NO

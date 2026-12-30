@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.Collator
 import java.util.Locale
 
 enum class AppCategory { ALL, PERSONAL, SYSTEM, PLUGIN }
@@ -83,7 +84,8 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             )
         }.toMutableList()
 
-        items.sortWith(compareBy<ManagedAppItem> { it.label.lowercase(Locale.getDefault()) })
+        val collator = Collator.getInstance(Locale.CHINA)
+        items.sortWith { left, right -> collator.compare(left.label, right.label) }
         return Snapshot(adbAvailable, items)
     }
 

@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -20,6 +21,9 @@ private val Context.assistantDataStore: DataStore<Preferences> by preferencesDat
 
 /** 悬浮球左上角像素坐标，保存前已按屏幕及上下栏区域裁剪 */
 data class FloatBallPosition(val x: Int, val y: Int)
+
+/** 应用冷启动需要同步应用的外观配置 */
+data class AppAppearance(val theme: AppTheme, val fontScale: AppFontScale)
 
 /**
  * 设置存储，作为 UI、BootReceiver 和 AssistantService 共用的唯一数据源。
@@ -116,6 +120,19 @@ class SettingsStore(private val context: Context) {
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
         .map { prefs -> prefs[lastUpdateCheckAtKey] ?: 0L }
+
+    /** 冷启动一次性读取主题与字体档位，避免两次同步访问 DataStore */
+    suspend fun loadAppearance(): AppAppearance {
+        val prefs = context.assistantDataStore.data
+            .catch { error ->
+                if (error is IOException) emit(emptyPreferences()) else throw error
+            }
+            .first()
+        return AppAppearance(
+            theme = AppTheme.fromKey(prefs[appThemeKey]),
+            fontScale = AppFontScale.fromKey(prefs[appFontScaleKey]),
+        )
+    }
 
     /** 写入后由 AssistantService 监听 enabled 流完成实际启停 */
     suspend fun setFloatBallEnabled(enabled: Boolean) {
