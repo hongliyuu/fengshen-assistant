@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantApp
 import com.fengshen.assistant.app.AssistantService
+import com.fengshen.assistant.core.FloatBallAlphaPreview
 import com.fengshen.assistant.core.FloatBallSizePreview
 import com.fengshen.assistant.core.FloatBallStyle
 import com.fengshen.assistant.core.PermissionFlow
+import com.fengshen.assistant.core.coerceFloatBallAlpha
 import com.fengshen.assistant.core.coerceFloatBallSize
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,6 +42,8 @@ class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(ap
     private var accessibilitySettingsRequested = false
     private var pendingSizeDp: Int? = null
     private var persistSizeJob: Job? = null
+    private var pendingAlphaPercent: Int? = null
+    private var persistAlphaJob: Job? = null
 
     private val _events = MutableSharedFlow<FloatBallSettingsEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<FloatBallSettingsEvent> = _events
@@ -47,7 +51,8 @@ class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(ap
     private val appearance = combine(
         settingsStore.floatBallStyle,
         settingsStore.floatBallSize,
-    ) { style, sizeDp -> style to sizeDp }
+        settingsStore.floatBallAlpha,
+    ) { style, sizeDp, alphaPercent -> Triple(style, sizeDp, alphaPercent) }
 
     // 合并开关、权限、快捷项数量和外观；无订阅者 5 秒后停止上游观察
     val uiState: StateFlow<FloatBallSettingsUiState> = combine(
@@ -62,6 +67,7 @@ class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(ap
             shortcutCount = shortcuts.size,
             floatBallStyle = appearanceState.first,
             floatBallSizeDp = appearanceState.second,
+            floatBallAlphaPercent = appearanceState.third,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -203,9 +209,44 @@ class FloatBallSettingsViewModel(application: Application) : AndroidViewModel(ap
         FloatBallSizePreview.clear()
     }
 
+    /** 拖动透明度滑块时只更新进程内预览，悬浮球实时跟随 */
+    fun onFloatBallAlphaChanged(percent: Int) {
+        val alpha = coerceFloatBallAlpha(percent)
+        if (pendingAlphaPercent == alpha) return
+        pendingAlphaPercent = alpha
+        FloatBallAlphaPreview.set(alpha)
+        schedulePersistAlpha()
+    }
+
+    /** 松手时保存最终透明度，避免拖动过程频繁写 DataStore */
+    fun onFloatBallAlphaChangeFinished(percent: Int) {
+        val alpha = coerceFloatBallAlpha(percent)
+        pendingAlphaPercent = alpha
+        FloatBallAlphaPreview.set(alpha)
+        persistAlphaJob?.cancel()
+        persistAlphaJob = viewModelScope.launch { persistPendingAlpha() }
+    }
+
+    private fun schedulePersistAlpha() {
+        persistAlphaJob?.cancel()
+        persistAlphaJob = viewModelScope.launch {
+            delay(SIZE_PERSIST_DELAY_MS)
+            persistPendingAlpha()
+        }
+    }
+
+    private suspend fun persistPendingAlpha() {
+        val alpha = pendingAlphaPercent ?: return
+        pendingAlphaPercent = null
+        settingsStore.setFloatBallAlpha(alpha)
+        FloatBallAlphaPreview.clear()
+    }
+
     override fun onCleared() {
         persistSizeJob?.cancel()
+        persistAlphaJob?.cancel()
         FloatBallSizePreview.clear()
+        FloatBallAlphaPreview.clear()
         super.onCleared()
     }
 

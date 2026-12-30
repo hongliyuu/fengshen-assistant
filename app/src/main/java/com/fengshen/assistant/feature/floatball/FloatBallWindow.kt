@@ -17,10 +17,12 @@ import android.widget.Toast
 import com.fengshen.assistant.R
 import com.fengshen.assistant.app.AssistantAccessibilityService
 import com.fengshen.assistant.core.AppFontScale
+import com.fengshen.assistant.core.DEFAULT_FLOAT_BALL_ALPHA_PERCENT
 import com.fengshen.assistant.core.DEFAULT_FLOAT_BALL_SIZE_DP
 import com.fengshen.assistant.core.FloatBallPosition
 import com.fengshen.assistant.core.FloatBallStyle
 import com.fengshen.assistant.core.PermissionFlow
+import com.fengshen.assistant.core.coerceFloatBallAlpha
 import com.fengshen.assistant.core.coerceFloatBallSize
 import com.fengshen.assistant.core.ShortcutItem
 import com.fengshen.assistant.feature.home.HomeActivity
@@ -40,6 +42,7 @@ class FloatBallWindow(
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val marginPx = context.resources.getDimensionPixelSize(R.dimen.float_ball_margin)
     private var ballSizePx = dpToPx(DEFAULT_FLOAT_BALL_SIZE_DP)
+    private var ballAlpha = DEFAULT_FLOAT_BALL_ALPHA_PERCENT / 100f
 
     // 车机触控比手机更抖，拖动阈值取系统和 20dp 中的较大值
     private val dragSlopPx = maxOf(
@@ -105,6 +108,14 @@ class FloatBallWindow(
         runCatching { windowManager.updateViewLayout(ball, layoutParams) }
     }
 
+    /** 调整悬浮球整体透明度，显示中立即生效 */
+    fun setBallAlphaPercent(percent: Int) {
+        val newAlpha = coerceFloatBallAlpha(percent) / 100f
+        if (newAlpha == ballAlpha) return
+        ballAlpha = newAlpha
+        view?.alpha = ballAlpha
+    }
+
     private fun dpToPx(dp: Int): Int = (dp * context.resources.displayMetrics.density).toInt()
 
     private fun currentMaxX(): Int = (screenWidth - ballSizePx).coerceAtLeast(0)
@@ -152,6 +163,7 @@ class FloatBallWindow(
         }
         val ball = FloatBallView(context).apply {
             setStyle(style)
+            alpha = ballAlpha
             contentDescription = context.getString(R.string.float_ball_title)
         }
         applyDrag(ball, layoutParams)

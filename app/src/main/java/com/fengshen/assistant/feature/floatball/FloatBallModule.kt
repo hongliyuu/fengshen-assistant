@@ -2,6 +2,7 @@ package com.fengshen.assistant.feature.floatball
 
 import android.content.Context
 import com.fengshen.assistant.core.AppTheme
+import com.fengshen.assistant.core.FloatBallAlphaPreview
 import com.fengshen.assistant.core.FloatBallPosition
 import com.fengshen.assistant.core.FloatBallSizePreview
 import com.fengshen.assistant.core.Module
@@ -32,11 +33,14 @@ class FloatBallModule(
     private var styleJob: Job? = null
     private var sizeJob: Job? = null
     private var previewJob: Job? = null
+    private var alphaJob: Job? = null
+    private var alphaPreviewJob: Job? = null
     private var themeJob: Job? = null
     private var fontScaleJob: Job? = null
     private var shortcutsJob: Job? = null
     private var savedPosition: FloatBallPosition? = null
     private var persistedSizeDp: Int? = null
+    private var persistedAlphaPercent: Int? = null
 
     private val window = FloatBallWindow(
         context = context,
@@ -68,6 +72,23 @@ class FloatBallModule(
                 }
             }
         }
+        alphaJob = scope.launch {
+            settingsStore.floatBallAlpha.collect { percent ->
+                persistedAlphaPercent = percent
+                if (FloatBallAlphaPreview.alphaPercent.value == null) {
+                    window.setBallAlphaPercent(percent)
+                }
+            }
+        }
+        alphaPreviewJob = scope.launch {
+            FloatBallAlphaPreview.alphaPercent.collect { previewPercent ->
+                if (previewPercent != null) {
+                    window.setBallAlphaPercent(previewPercent)
+                } else {
+                    persistedAlphaPercent?.let { window.setBallAlphaPercent(it) }
+                }
+            }
+        }
         themeJob = scope.launch {
             settingsStore.appTheme.collect { theme -> window.setDarkTheme(theme == AppTheme.DARK) }
         }
@@ -86,6 +107,9 @@ class FloatBallModule(
             val savedSizeDp = settingsStore.floatBallSize.first()
             persistedSizeDp = savedSizeDp
             window.setBallSizeDp(FloatBallSizePreview.sizeDp.value ?: savedSizeDp)
+            val savedAlphaPercent = settingsStore.floatBallAlpha.first()
+            persistedAlphaPercent = savedAlphaPercent
+            window.setBallAlphaPercent(FloatBallAlphaPreview.alphaPercent.value ?: savedAlphaPercent)
             if (PermissionFlow.canDrawOverlays(context)) {
                 window.show(savedPosition)
             } else {
@@ -105,6 +129,8 @@ class FloatBallModule(
         styleJob?.cancel()
         sizeJob?.cancel()
         previewJob?.cancel()
+        alphaJob?.cancel()
+        alphaPreviewJob?.cancel()
         themeJob?.cancel()
         fontScaleJob?.cancel()
         shortcutsJob?.cancel()
@@ -112,6 +138,8 @@ class FloatBallModule(
         styleJob = null
         sizeJob = null
         previewJob = null
+        alphaJob = null
+        alphaPreviewJob = null
         themeJob = null
         fontScaleJob = null
         shortcutsJob = null

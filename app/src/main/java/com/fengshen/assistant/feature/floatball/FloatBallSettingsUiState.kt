@@ -2,6 +2,7 @@ package com.fengshen.assistant.feature.floatball
 
 import android.content.Intent
 import androidx.annotation.StringRes
+import com.fengshen.assistant.core.DEFAULT_FLOAT_BALL_ALPHA_PERCENT
 import com.fengshen.assistant.core.DEFAULT_FLOAT_BALL_SIZE_DP
 import com.fengshen.assistant.core.FloatBallStyle
 
@@ -12,6 +13,7 @@ data class FloatBallSettingsUiState(
     val shortcutCount: Int = 0,
     val floatBallStyle: FloatBallStyle = FloatBallStyle.IOS,
     val floatBallSizeDp: Int = DEFAULT_FLOAT_BALL_SIZE_DP,
+    val floatBallAlphaPercent: Int = DEFAULT_FLOAT_BALL_ALPHA_PERCENT,
 )
 
 /** 悬浮球页一次性事件：打开快捷菜单管理、系统权限页、Toast */

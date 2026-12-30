@@ -32,6 +32,7 @@ class SettingsStore(private val context: Context) {
     private val floatBallYKey = intPreferencesKey("float_ball_y")
     private val floatBallStyleKey = stringPreferencesKey("float_ball_style")
     private val floatBallSizeKey = intPreferencesKey("float_ball_size_dp")
+    private val floatBallAlphaKey = intPreferencesKey("float_ball_alpha_percent")
     private val appThemeKey = stringPreferencesKey("app_theme")
     private val appFontScaleKey = stringPreferencesKey("app_font_scale")
     private val shortcutItemsKey = stringPreferencesKey("shortcut_items")
@@ -70,13 +71,22 @@ class SettingsStore(private val context: Context) {
         }
         .map { prefs -> FloatBallStyle.fromKey(prefs[floatBallStyleKey]) }
 
-    /** 悬浮球直径（dp），未保存或越界时回落到默认 80dp */
+    /** 悬浮球直径（dp），未保存或越界时回落到默认 96dp */
     val floatBallSize: Flow<Int> = context.assistantDataStore.data
         .catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
         .map { prefs ->
             coerceFloatBallSize(prefs[floatBallSizeKey] ?: DEFAULT_FLOAT_BALL_SIZE_DP)
+        }
+
+    /** 悬浮球整体透明度百分比，未保存时默认 100% */
+    val floatBallAlpha: Flow<Int> = context.assistantDataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { prefs ->
+            coerceFloatBallAlpha(prefs[floatBallAlphaKey] ?: DEFAULT_FLOAT_BALL_ALPHA_PERCENT)
         }
 
     /** 应用主题，不再读取系统配置；旧数据没有该键时默认浅色 */
@@ -145,6 +155,13 @@ class SettingsStore(private val context: Context) {
     suspend fun setFloatBallSize(sizeDp: Int) {
         context.assistantDataStore.edit { prefs ->
             prefs[floatBallSizeKey] = coerceFloatBallSize(sizeDp)
+        }
+    }
+
+    /** 悬浮球透明度写入，模块监听后实时更新悬浮球视图透明度 */
+    suspend fun setFloatBallAlpha(percent: Int) {
+        context.assistantDataStore.edit { prefs ->
+            prefs[floatBallAlphaKey] = coerceFloatBallAlpha(percent)
         }
     }
 

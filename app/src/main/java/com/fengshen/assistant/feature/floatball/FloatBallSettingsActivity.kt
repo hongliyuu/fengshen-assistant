@@ -91,6 +91,16 @@ class FloatBallSettingsActivity : BaseActivity() {
                 viewModel.onFloatBallSizeChangeFinished(slider.value.roundToInt())
             }
         })
+        binding.ballOpacitySlider.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) viewModel.onFloatBallAlphaChanged(value.roundToInt())
+        }
+        binding.ballOpacitySlider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) = Unit
+
+            override fun onStopTrackingTouch(slider: Slider) {
+                viewModel.onFloatBallAlphaChangeFinished(slider.value.roundToInt())
+            }
+        })
     }
 
     private fun collectEvents() {
@@ -131,6 +141,14 @@ class FloatBallSettingsActivity : BaseActivity() {
                     if (binding.ballSizeSlider.value != state.floatBallSizeDp.toFloat()) {
                         binding.ballSizeSlider.value = state.floatBallSizeDp.toFloat()
                     }
+                    if (binding.ballOpacitySlider.value != state.floatBallAlphaPercent.toFloat()) {
+                        binding.ballOpacitySlider.value = state.floatBallAlphaPercent.toFloat()
+                    }
+                    val previewAlpha = state.floatBallAlphaPercent / 100f
+                    binding.previewIos.alpha = previewAlpha
+                    binding.previewFengshen.alpha = previewAlpha
+                    binding.previewBlueStar.alpha = previewAlpha
+                    binding.previewInk.alpha = previewAlpha
                 }
             }
         }
